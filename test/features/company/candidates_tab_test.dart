@@ -179,6 +179,73 @@ void main() {
     await tester.tap(find.text('Engineer').last);
     await tester.pumpAndSettle();
     expect(repo.calls.last, 'job-1');
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Semua Lowongan').last);
+    await tester.pumpAndSettle();
+    expect(repo.calls.last, isNull);
+    final calls = repo.calls.length;
+    final refresh = tester
+        .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
+        .show();
+    await tester.pumpAndSettle();
+    await refresh;
+    expect(repo.calls.length, calls + 1);
+  });
+
+  testWidgets('narrow layout with large text supports filters and decisions', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 560));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repo = FakeRepository()..populated = true;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(MitraAuth.new),
+          applicantsRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: const Scaffold(body: CandidatesTab()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final rejected = find.widgetWithText(ChoiceChip, 'Ditolak');
+    await tester.ensureVisible(rejected);
+    await tester.pumpAndSettle();
+    await tester.tap(rejected);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(rejected).selected, isTrue);
+    expect(find.text('Belum ada pelamar untuk filter ini.'), findsOneWidget);
+    expect(repo.calls, [null]);
+    final all = find.widgetWithText(ChoiceChip, 'Semua');
+    await tester.ensureVisible(all);
+    await tester.pumpAndSettle();
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    final accept = find.widgetWithText(FilledButton, 'Terima');
+    await tester.scrollUntilVisible(accept, 150);
+    await tester.pumpAndSettle();
+    await tester.tap(accept);
+    await tester.pumpAndSettle();
+    expect(repo.decisions, isEmpty);
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(repo.decisions, isEmpty);
+    await tester.tap(accept);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Konfirmasi'));
+    await tester.pumpAndSettle();
+    expect(repo.decisions, ['accepted']);
+    expect(accept, findsNothing);
+    expect(find.text('Status final — terkunci'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('terminal decisions locked, missing CV disabled', (tester) async {

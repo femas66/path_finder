@@ -16,10 +16,12 @@ class CandidateCard extends StatelessWidget {
     required this.candidate,
     required this.onStatusChanged,
     this.busy = false,
+    this.saving = false,
   });
   final CandidateApplication candidate;
   final ValueChanged<String> onStatusChanged;
   final bool busy;
+  final bool saving;
 
   Future<void> _openCv(BuildContext context) async {
     final uri = Uri.tryParse(candidate.cvUrl?.trim() ?? '');
@@ -47,58 +49,117 @@ class CandidateCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            candidate.candidateName,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (candidate.email.isNotEmpty) Text(candidate.email),
-          Text(candidate.jobTitle),
-          Text(candidate.appliedDate),
-          Text(statusLabel(candidate.status)),
-          Wrap(
-            spacing: 8,
-            children: [
-              TextButton.icon(
-                onPressed: candidate.cvUrl?.trim().isNotEmpty == true
-                    ? () => _openCv(context)
-                    : null,
-                icon: const Icon(Icons.description_outlined),
-                label: Text(
-                  candidate.cvUrl?.trim().isNotEmpty == true
-                      ? 'Lihat CV'
-                      : 'CV tidak tersedia',
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final text = theme.textTheme;
+    final supporting = text.bodyMedium?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    final hasCv = candidate.cvUrl?.trim().isNotEmpty == true;
+    final (background, foreground) = switch (candidate.status) {
+      'pending' => (colors.tertiaryContainer, colors.onTertiaryContainer),
+      'accepted' => (colors.primaryContainer, colors.onPrimaryContainer),
+      'rejected' => (colors.errorContainer, colors.onErrorContainer),
+      _ => (colors.surfaceContainerHigh, colors.onSurface),
+    };
+    return Card(
+      color: colors.surfaceContainerLowest,
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                candidate.candidateName,
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+            if (candidate.email.isNotEmpty)
+              Text(candidate.email, style: supporting),
+            const SizedBox(height: 8),
+            Text(candidate.jobTitle, style: text.titleSmall),
+            if (candidate.appliedDate.isNotEmpty)
+              Text('Melamar ${candidate.appliedDate}', style: supporting),
+            const SizedBox(height: 12),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    statusLabel(candidate.status),
+                    style: text.labelMedium?.copyWith(color: foreground),
+                  ),
                 ),
               ),
-              if (candidate.canDecide) ...[
-                TextButton(
-                  onPressed: busy ? null : () => _confirm(context, 'accepted'),
-                  child: const Text('Terima'),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: hasCv ? () => _openCv(context) : null,
+              icon: Icon(
+                hasCv ? Icons.open_in_new : Icons.description_outlined,
+              ),
+              label: Text(hasCv ? 'Lihat CV' : 'CV tidak tersedia'),
+            ),
+            if (candidate.canDecide) ...[
+              const Divider(),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  FilledButton.tonal(
+                    onPressed: busy
+                        ? null
+                        : () => _confirm(context, 'accepted'),
+                    child: const Text('Terima'),
+                  ),
+                  OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () => _confirm(context, 'rejected'),
+                    child: const Text('Tolak'),
+                  ),
+                ],
+              ),
+            ] else
+              Text('Status final — terkunci', style: supporting),
+            if (saving)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(
+                  semanticsLabel: 'Menyimpan keputusan',
                 ),
-                TextButton(
-                  onPressed: busy ? null : () => _confirm(context, 'rejected'),
-                  child: const Text('Tolak'),
-                ),
-              ] else
-                const Text('Status final — terkunci'),
-            ],
-          ),
-          if (busy) const LinearProgressIndicator(),
-        ],
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Future<void> _confirm(BuildContext context, String status) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${statusLabel(status)}: ${candidate.candidateName}?'),
+        scrollable: true,
+        title: Text(
+          '${status == 'accepted' ? 'Terima' : 'Tolak'} ${candidate.candidateName}?',
+        ),
         content: const Text('Keputusan ini final dan tidak dapat diubah.'),
         actions: [
           TextButton(

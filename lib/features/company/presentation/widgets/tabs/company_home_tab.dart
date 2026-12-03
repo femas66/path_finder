@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../../../core/errors/error_mapper.dart';
 import '../../providers/company_jobs_provider.dart';
@@ -16,6 +15,10 @@ class CompanyHomeTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final jobs = ref.watch(companyJobsProvider);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final text = theme.textTheme;
+    final total = jobs.asData?.value.result.total;
     Future<void> refresh() async {
       ref.invalidate(companyJobsProvider);
       try {
@@ -32,7 +35,9 @@ class CompanyHomeTab extends ConsumerWidget {
       ],
     );
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: theme.brightness == Brightness.light
+          ? const Color(0xFFF8FAFC)
+          : colors.surface,
       body: RefreshIndicator(
         onRefresh: refresh,
         child: ListView(
@@ -42,37 +47,55 @@ class CompanyHomeTab extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colors.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: colors.outlineVariant),
               ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Butuh Talenta Mahasiswa Terbaik?',
-                    style: GoogleFonts.sen(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Ringkasan Rekrutmen',
+                      style: text.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Buka posisi magang dengan kualifikasi yang dibutuhkan perusahaan Anda.',
+                  const SizedBox(height: 4),
+                  Text(
+                    total != null
+                        ? '$total lowongan aktif'
+                        : jobs.hasError
+                        ? 'Jumlah lowongan belum tersedia'
+                        : 'Memuat jumlah lowongan…',
+                    style: text.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed: onNavigateToPostJob,
                     icon: const Icon(Icons.add),
-                    label: const Text('Posting Lowongan Baru'),
+                    label: const Text('Buat Lowongan Baru'),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton.icon(
+                    onPressed: onNavigateToCandidates,
+                    icon: const Icon(Icons.people_outline),
+                    label: const Text('Lihat Pelamar'),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
-            Text(
-              'Lowongan Magang Anda',
-              style: GoogleFonts.sen(fontSize: 18, fontWeight: FontWeight.bold),
+            Semantics(
+              header: true,
+              child: Text(
+                'Lowongan Magang Anda',
+                style: text.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+              ),
             ),
             const SizedBox(height: 8),
             jobs.when(
@@ -87,29 +110,34 @@ class CompanyHomeTab extends ConsumerWidget {
               data: (state) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Lowongan Aktif: ${state.result.total}'),
-                  const SizedBox(height: 12),
-                  if (state.result.items.isEmpty) ...[
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Text(
-                        'Belum ada lowongan aktif.',
-                        textAlign: TextAlign.center,
+                  if (state.result.items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Belum ada lowongan aktif.',
+                            style: text.titleSmall,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Buat lowongan untuk mulai menerima lamaran magang.',
+                            style: text.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    OutlinedButton(
-                      onPressed: onNavigateToPostJob,
-                      child: const Text('Posting Sekarang'),
-                    ),
-                  ],
                   for (final job in state.result.items)
                     Card(
-                      color: Colors.white,
+                      color: colors.surfaceContainerLowest,
                       elevation: 0,
                       margin: const EdgeInsets.only(bottom: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                        side: BorderSide(color: colors.outlineVariant),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(16),
@@ -118,26 +146,29 @@ class CompanyHomeTab extends ConsumerWidget {
                           children: [
                             Text(
                               job.title,
-                              style: GoogleFonts.sen(
-                                fontSize: 16,
+                              style: text.titleMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Text(job.category),
                             Text(
-                              '${job.company} • ${job.location} • ${job.workType}',
+                              '${job.category}\n${job.location} • ${job.workType}',
+                              style: text.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
                             ),
-                            const SizedBox(height: 8),
-                            Text(job.description),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              children: job.requiredSkills
-                                  .map((s) => Chip(label: Text(s)))
-                                  .toList(),
-                            ),
+                            const SizedBox(height: 12),
+                            Text(job.description, style: text.bodyMedium),
+                            if (job.requiredSkills.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: job.requiredSkills
+                                    .map((s) => Chip(label: Text(s)))
+                                    .toList(),
+                              ),
+                            ],
                             if (job.optionalSkills.isNotEmpty)
                               Text(
                                 'Keahlian tambahan: ${job.optionalSkills.join(', ')}',
@@ -164,12 +195,6 @@ class CompanyHomeTab extends ConsumerWidget {
                     ),
                 ],
               ),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: onNavigateToCandidates,
-              icon: const Icon(Icons.people_outline),
-              label: const Text('Lihat Semua Pelamar'),
             ),
           ],
         ),

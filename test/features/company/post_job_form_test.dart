@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_finder/features/auth/presentation/providers/auth_controller.dart';
 import 'package:path_finder/features/company/domain/models/company_job.dart';
 import 'package:path_finder/features/company/presentation/providers/company_jobs_provider.dart';
-import 'package:path_finder/features/company/presentation/widgets/forms/post_job_form.dart';
+import 'package:path_finder/features/company/presentation/widgets/tabs/post_job_tab.dart';
 
 import 'candidates_tab_test.dart' show MitraAuth, NoSession;
 import 'company_jobs_test_support.dart';
@@ -17,6 +17,8 @@ void main() {
     FakeJobsRepository repo, {
     ValueChanged<CompanyJob>? created,
     bool signedIn = true,
+    double textScale = 1,
+    Brightness brightness = Brightness.light,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -27,17 +29,46 @@ void main() {
           companyJobsRepositoryProvider.overrideWithValue(repo),
         ],
         child: MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: PostJobForm(onSubmitSuccess: created ?? (_) {}),
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: const Color(0xFF2373F4),
+              brightness: brightness,
             ),
           ),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: PostJobTab(onJobCreated: created ?? (_) {}),
         ),
       ),
     );
   }
 
   Future<void> fill(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('category')));
+    await tester.pump();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('category')),
+        matching: find.byIcon(Icons.arrow_drop_down),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(jobCategories[2]).last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('work_type')));
+    await tester.pump();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('work_type')),
+        matching: find.byIcon(Icons.arrow_drop_down),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hybrid').last);
+    await tester.pumpAndSettle();
     for (final entry in {
       'title': ' Flutter Intern ',
       'location': 'Bandung',
@@ -48,20 +79,11 @@ void main() {
     }.entries) {
       await tester.enterText(find.byKey(Key(entry.key)), entry.value);
     }
-    await tester.ensureVisible(find.byKey(const Key('category')));
-    await tester.tap(find.byKey(const Key('category')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(jobCategories[2]).last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('work_type')));
-    await tester.tap(find.byKey(const Key('work_type')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Hybrid').last);
-    await tester.pumpAndSettle();
   }
 
   Future<void> submit(WidgetTester tester) async {
     await tester.ensureVisible(find.text('Publikasikan Lowongan'));
+    await tester.pump();
     await tester.tap(find.text('Publikasikan Lowongan'));
     await tester.pump();
   }
@@ -134,15 +156,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.creates, isEmpty);
   });
-  testWidgets('320px layout stays within bounds', (tester) async {
+  for (final brightness in Brightness.values) {
+    testWidgets('field contrast and accessible label in $brightness', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await mount(tester, FakeJobsRepository(), brightness: brightness);
+        final title = find.byKey(const Key('title'));
+        final input = find.descendant(
+          of: title,
+          matching: find.byType(TextField),
+        );
+        final decoration = tester.widget<TextField>(input).decoration!;
+        double contrast(Color color) {
+          final background = decoration.fillColor!.computeLuminance();
+          final foreground = color.computeLuminance();
+          return foreground > background
+              ? (foreground + .05) / (background + .05)
+              : (background + .05) / (foreground + .05);
+        }
+
+        expect(
+          contrast(decoration.hintStyle!.color!),
+          greaterThanOrEqualTo(4.5),
+        );
+        for (final border in [
+          decoration.enabledBorder!,
+          decoration.focusedBorder!,
+          decoration.errorBorder!,
+        ]) {
+          expect(contrast(border.borderSide.color), greaterThanOrEqualTo(3));
+        }
+        expect(find.bySemanticsLabel(RegExp('Judul posisi')), findsOneWidget);
+        expect(tester.getSize(input).height, greaterThanOrEqualTo(48));
+      } finally {
+        semantics.dispose();
+      }
+    });
+  }
+
+  testWidgets('320px tab publishes at 200% text scaling', (tester) async {
     tester.view.physicalSize = const Size(320, 600);
     tester.view.devicePixelRatio = 1;
     addTearDown(() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
     });
-    await mount(tester, FakeJobsRepository());
+    final repo = FakeJobsRepository();
+    await mount(tester, repo, textScale: 2);
+    for (final heading in ['Detail posisi', 'Keahlian', 'Tautan lowongan']) {
+      expect(find.text(heading), findsOneWidget);
+    }
+    await submit(tester);
+    expect(repo.creates, isEmpty);
     await fill(tester);
+    await submit(tester);
+    await tester.pumpAndSettle();
+    expect(repo.creates.single.category, jobCategories[2]);
+    expect(repo.creates.single.workType, 'Hybrid');
+    expect(repo.creates.single.sourceUrl, 'https://example.com/jobs');
     expect(tester.takeException(), isNull);
   });
 }

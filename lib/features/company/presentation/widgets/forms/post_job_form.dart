@@ -72,124 +72,260 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final controlSurface = colors.surfaceContainerLowest;
+    final controlBorder = theme.brightness == Brightness.light
+        ? const Color(0xFF949494)
+        : colors.outline;
     final submission = ref.watch(createJobProvider);
     final busy = submission.isLoading;
+    final text = theme.textTheme;
+    final secondary = TextStyle(color: colors.onSurfaceVariant);
+    final radius = BorderRadius.circular(12);
+    OutlineInputBorder outline(Color color, {double width = 1}) =>
+        OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    InputDecoration decoration({String? hint, String? helper}) =>
+        InputDecoration(
+          hintText: hint,
+          hintStyle: secondary,
+          hintMaxLines: 2,
+          helperText: helper,
+          helperStyle: text.bodySmall?.merge(secondary),
+          helperMaxLines: 5,
+          errorStyle: text.bodySmall?.copyWith(color: colors.error),
+          errorMaxLines: 5,
+          filled: true,
+          fillColor: controlSurface,
+          isDense: true,
+          constraints: const BoxConstraints(minHeight: 48),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 14,
+          ),
+          enabledBorder: outline(controlBorder),
+          disabledBorder: outline(colors.outlineVariant),
+          focusedBorder: outline(colors.primary, width: 2),
+          errorBorder: outline(colors.error),
+          focusedErrorBorder: outline(colors.error, width: 2),
+        );
+
+    Widget labeled(String label, Widget control) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            label,
+            style: text.titleSmall?.copyWith(
+              color: colors.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        MergeSemantics(
+          child: Semantics(label: label, child: control),
+        ),
+      ],
+    );
+
     Widget field(
       String name,
       String label,
       String? Function(String?) validator, {
+      required String hint,
       int lines = 1,
       String? helper,
-    }) => Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: TextFormField(
+      TextInputType? keyboardType,
+    }) => labeled(
+      label,
+      TextFormField(
         key: Key(name),
         controller: _fields[name],
         enabled: !busy,
         minLines: lines,
         maxLines: lines,
+        keyboardType: keyboardType,
         validator: validator,
-        decoration: InputDecoration(
-          labelText: label,
-          helperText: helper,
-          helperMaxLines: 3,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-        ),
+        style: text.bodyLarge,
+        decoration: decoration(hint: hint, helper: helper),
       ),
     );
+
+    Widget select(
+      String name,
+      String label,
+      String? value,
+      List<String> options,
+      ValueChanged<String?> update,
+      String error, {
+      required String hint,
+    }) => labeled(
+      label,
+      DropdownButtonFormField<String>(
+        key: Key(name),
+        initialValue: value,
+        isExpanded: true,
+        isDense: false,
+        itemHeight: null,
+        alignment: AlignmentDirectional.centerStart,
+        style: text.bodyLarge?.copyWith(color: colors.onSurface),
+        hint: Text(hint, style: secondary),
+        iconEnabledColor: colors.onSurfaceVariant,
+        dropdownColor: controlSurface,
+        borderRadius: radius,
+        decoration: decoration(),
+        selectedItemBuilder: (_) => [
+          for (final option in options) Text(option),
+        ],
+        items: [
+          for (final option in options)
+            DropdownMenuItem(
+              value: option,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(option),
+                ),
+              ),
+            ),
+        ],
+        onChanged: busy ? null : (v) => setState(() => update(v)),
+        validator: (v) => v == null ? error : null,
+      ),
+    );
+
+    Widget section(String title, List<Widget> fields) => Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          for (final field in fields) ...[const SizedBox(height: 16), field],
+        ],
+      ),
+    );
+
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          field(
-            'title',
-            'Judul Posisi',
-            (v) => CreateCompanyJob.textError(v ?? '', 3, 150),
-          ),
-          DropdownButtonFormField<String>(
-            key: const Key('category'),
-            initialValue: _category,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Kategori',
-              border: OutlineInputBorder(),
+          section('Detail posisi', [
+            field(
+              'title',
+              'Judul posisi',
+              (v) => CreateCompanyJob.textError(v ?? '', 3, 150),
+              hint: 'Cth. Magang UI/UX',
             ),
-            items: jobCategories
-                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                .toList(),
-            onChanged: busy ? null : (v) => setState(() => _category = v),
-            validator: (v) => v == null ? 'Pilih kategori resmi' : null,
-          ),
-          const SizedBox(height: 18),
-          DropdownButtonFormField<String>(
-            key: const Key('work_type'),
-            initialValue: _workType,
-            decoration: const InputDecoration(
-              labelText: 'Tipe Kerja',
-              border: OutlineInputBorder(),
+            select(
+              'category',
+              'Kategori',
+              _category,
+              jobCategories,
+              (v) => _category = v,
+              'Pilih kategori resmi',
+              hint: 'Pilih kategori',
             ),
-            items: [
-              'Remote',
-              'Onsite',
-              'Hybrid',
-            ].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
-            onChanged: busy ? null : (v) => setState(() => _workType = v),
-            validator: (v) => v == null ? 'Pilih tipe kerja' : null,
-          ),
-          const SizedBox(height: 18),
-          field(
-            'location',
-            'Lokasi',
-            (v) => CreateCompanyJob.textError(v ?? '', 1, 255),
-          ),
-          field(
-            'description',
-            'Deskripsi',
-            (v) => CreateCompanyJob.textError(v ?? '', 20, 10000),
-            lines: 5,
-          ),
-          field(
-            'required_skills',
-            'Keahlian yang Dibutuhkan',
-            (_) => CreateCompanyJob.skillsError(
-              _skills('required_skills'),
-              required: true,
+            select(
+              'work_type',
+              'Tipe kerja',
+              _workType,
+              const ['Remote', 'Onsite', 'Hybrid'],
+              (v) => _workType = v,
+              'Pilih tipe kerja',
+              hint: 'Cth. Hybrid',
             ),
-            helper: 'Pisahkan dengan koma. Contoh: Flutter, Dart, REST API',
-          ),
-          field(
-            'optional_skills',
-            'Keahlian Tambahan (opsional)',
-            (_) => CreateCompanyJob.skillsError(
-              _skills('optional_skills'),
-              required: false,
+            field(
+              'location',
+              'Lokasi',
+              (v) => CreateCompanyJob.textError(v ?? '', 1, 255),
+              hint: 'Cth. Bandung',
             ),
-            helper: 'Pisahkan dengan koma.',
-          ),
-          field(
-            'source_url',
-            'URL Lowongan (opsional)',
-            (v) => CreateCompanyJob.urlError(v ?? ''),
-          ),
+            field(
+              'description',
+              'Deskripsi posisi',
+              (v) => CreateCompanyJob.textError(v ?? '', 20, 10000),
+              hint: 'Jelaskan tanggung jawab posisi ini.',
+              lines: 5,
+            ),
+          ]),
+          const SizedBox(height: 16),
+          section('Keahlian', [
+            field(
+              'required_skills',
+              'Keahlian wajib',
+              (_) => CreateCompanyJob.skillsError(
+                _skills('required_skills'),
+                required: true,
+              ),
+              hint: 'Cth. Flutter, Dart',
+              helper: 'Pisahkan dengan koma.',
+            ),
+            field(
+              'optional_skills',
+              'Tambahan (opsional)',
+              (_) => CreateCompanyJob.skillsError(
+                _skills('optional_skills'),
+                required: false,
+              ),
+              hint: 'Cth. Git',
+              helper: 'Pisahkan dengan koma.',
+            ),
+          ]),
+          const SizedBox(height: 16),
+          section('Tautan lowongan', [
+            field(
+              'source_url',
+              'URL (opsional)',
+              (v) => CreateCompanyJob.urlError(v ?? ''),
+              hint: 'https://…',
+              keyboardType: TextInputType.url,
+            ),
+          ]),
+          const SizedBox(height: 24),
           if (submission.hasError)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                ErrorMapper.fromObject(submission.error!).message,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  ErrorMapper.fromObject(submission.error!).message,
+                  style: TextStyle(color: colors.error),
+                ),
               ),
             ),
-          FilledButton.icon(
+          FilledButton(
             onPressed: busy ? null : _submit,
-            icon: busy
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.add),
-            label: Text(busy ? 'Menyimpan...' : 'Publikasikan Lowongan'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            ),
+            child: Semantics(
+              liveRegion: busy,
+              child: Text(
+                busy ? 'Menyimpan...' : 'Publikasikan Lowongan',
+                textAlign: TextAlign.center,
+              ),
+            ),
           ),
         ],
       ),

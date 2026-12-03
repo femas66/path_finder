@@ -4,6 +4,7 @@ import '../features/auth/presentation/pages/forgot_password_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/register_page.dart';
 import '../features/company/presentation/pages/company_dashboard_page.dart';
+import '../features/company/presentation/pages/company_notifications_page.dart';
 import '../features/dashboard/domain/models/job_vacancy.dart';
 import '../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../features/dashboard/presentation/pages/job_detail_page.dart';
@@ -21,6 +22,7 @@ abstract class AppRoutePaths {
   static const String forgotPassword = '/forgot-password';
   static const String dashboard = '/dashboard';
   static const String companyDashboard = '/company-dashboard';
+  static const String companyNotifications = '$companyDashboard/notifications';
   static const String jobDetail = '/job-detail';
   static const String story = '/story';
   static const String recommendation = '/recommendation';
@@ -57,10 +59,17 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutePaths.companyDashboard,
       builder: (context, state) => const CompanyDashboardPage(),
+      routes: [
+        GoRoute(
+          path: 'notifications',
+          builder: (context, state) => const CompanyNotificationsPage(),
+        ),
+      ],
     ),
     GoRoute(
       path: AppRoutePaths.jobDetail,
-      builder: (context, state) => JobDetailPage(job: state.extra as JobVacancy),
+      builder: (context, state) =>
+          JobDetailPage(job: state.extra as JobVacancy),
     ),
     GoRoute(
       path: AppRoutePaths.story,
@@ -80,4 +89,3 @@ final GoRouter appRouter = GoRouter(
     ),
   ],
 );
-
