@@ -24,24 +24,46 @@ void main() {
               FakeJobsRepository(),
             ),
           ],
-          child: MaterialApp(home: CompanyDashboardPage()),
+          child: MaterialApp(
+            theme: ThemeData.dark(),
+            home: const CompanyDashboardPage(),
+          ),
         ),
       );
+
+      final summary = find.text('Lowongan Magang Anda');
+      expect(Theme.of(tester.element(summary)).brightness, Brightness.light);
 
       // Tab 0: Ringkasan
       expect(find.text('Lowongan Magang Anda'), findsOneWidget);
       await tester.pumpAndSettle();
-      expect(find.text('Lowongan Aktif: 2'), findsOneWidget);
+      expect(find.text('2 lowongan aktif'), findsOneWidget);
 
       // Switch to Tab 1: Buat Lowongan
-      await tester.tap(find.text('Buat Lowongan'));
+      await tester.tap(find.text('Buat Lowongan Baru'));
       await tester.pumpAndSettle();
 
       expect(find.text('Buka Peluang Magang Baru'), findsOneWidget);
-      expect(find.text('Judul Posisi'), findsOneWidget);
+      expect(find.text('Judul posisi'), findsOneWidget);
+      final input = tester.widget<TextField>(find.byType(TextField).first);
+      expect(input.decoration!.fillColor, Colors.white);
+      expect(
+        input.decoration!.focusedBorder!.borderSide.color,
+        const Color(0xFF206BDF),
+      );
+      expect(
+        tester
+            .widget<DropdownButton<String>>(
+              find.byType(DropdownButton<String>).first,
+            )
+            .dropdownColor,
+        Colors.white,
+      );
 
       // Switch to Tab 2: Kandidat
-      await tester.tap(find.text('Kandidat'));
+      await tester.tap(find.text('Ringkasan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lihat Pelamar'));
       await tester.pumpAndSettle();
 
       expect(find.text('Semua'), findsOneWidget);
@@ -80,6 +102,21 @@ void main() {
         );
 
         appRouter.go(AppRoutePaths.companyDashboard);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.notifications_outlined));
+        await tester.pumpAndSettle();
+        final title = find.text('Notifikasi');
+        expect(title, findsOneWidget);
+        expect(
+          tester
+              .widget<Scaffold>(
+                find.ancestor(of: title, matching: find.byType(Scaffold)),
+              )
+              .body,
+          isNull,
+        );
+        await tester.pageBack();
         await tester.pumpAndSettle();
 
         expect(find.byType(CompanyDashboardPage), findsOneWidget);

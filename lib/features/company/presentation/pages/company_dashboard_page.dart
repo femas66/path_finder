@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router.dart';
+
+import '../../../../app/theme.dart';
 import '../../data/company_mock_data.dart';
 
 import '../../domain/models/company_profile.dart';
@@ -59,27 +63,40 @@ class _CompanyDashboardPageState extends State<CompanyDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: CompanyAppBar(companyName: _companyProfile.companyName),
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          CompanyHomeTab(
-            onNavigateToPostJob: () => _onTabSelected(1),
-            onNavigateToCandidates: () => _onTabSelected(2),
-          ),
-          PostJobTab(onJobCreated: _handleJobCreated),
-          const CandidatesTab(),
-          CompanyProfileTab(
-            profile: _companyProfile,
-            onProfileUpdated: _handleProfileUpdated,
-          ),
-        ],
+    // ponytail: Keep this portal light until its fixed surfaces support dark mode.
+    final theme = AppTheme.lightTheme;
+    return Theme(
+      data: theme.copyWith(
+        colorScheme: theme.colorScheme.copyWith(
+          primary: const Color(0xFF206BDF),
+        ),
       ),
-      bottomNavigationBar: CompanyBottomNavbar(
-        currentIndex: _currentIndex,
-        onTap: _onTabSelected,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: CompanyAppBar(
+          companyName: _companyProfile.companyName,
+          onNotificationTap: () =>
+              context.push(AppRoutePaths.companyNotifications),
+        ),
+        body: IndexedStack(
+          index: _currentIndex,
+          children: [
+            CompanyHomeTab(
+              onNavigateToPostJob: () => _onTabSelected(1),
+              onNavigateToCandidates: () => _onTabSelected(2),
+            ),
+            PostJobTab(onJobCreated: _handleJobCreated),
+            const CandidatesTab(),
+            CompanyProfileTab(
+              profile: _companyProfile,
+              onProfileUpdated: _handleProfileUpdated,
+            ),
+          ],
+        ),
+        bottomNavigationBar: CompanyBottomNavbar(
+          currentIndex: _currentIndex,
+          onTap: _onTabSelected,
+        ),
       ),
     );
   }
