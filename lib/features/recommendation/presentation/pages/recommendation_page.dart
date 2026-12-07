@@ -3,12 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
-import '../../../../core/errors/app_exception.dart';
-import '../../../../core/errors/error_mapper.dart';
-import '../../../../core/widgets/error_view.dart';
 import '../../domain/entities/recommendation.dart';
 import '../providers/recommendation_controller.dart';
 import '../widgets/ml_processing_view.dart';
+import '../widgets/recommendation_failure_view.dart';
 import '../widgets/recommendation_card.dart';
 
 const Color _primary = Color(0xFF2373F4);
@@ -94,25 +92,11 @@ class RecommendationPage extends ConsumerWidget {
     }
 
     if (state.hasError) {
-      final exception = ErrorMapper.fromObject(state.error!);
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ErrorView(
-                message: exception.message,
-                icon: _iconFor(exception),
-                onRetry: () => _reanalyze(context),
-              ),
-              TextButton(
-                onPressed: () => context.go(AppRoutePaths.story),
-                child: const Text('Perbaiki cerita'),
-              ),
-            ],
-          ),
-        ),
+      return RecommendationFailureView(
+        error: state.error,
+        onRetry: () => _reanalyze(context),
+        onEdit: () => context.go(AppRoutePaths.story),
+        onBack: () => context.go(AppRoutePaths.dashboard),
       );
     }
 
@@ -166,13 +150,6 @@ class RecommendationPage extends ConsumerWidget {
       ],
     );
   }
-
-  IconData _iconFor(AppException exception) => switch (exception) {
-    NetworkException() => Icons.wifi_off_rounded,
-    ServerException() => Icons.cloud_off_rounded,
-    ValidationException() => Icons.edit_note_rounded,
-    _ => Icons.error_outline_rounded,
-  };
 
   /// Skor kecocokan tertinggi pada daftar, `null` bila belum ada yang dihitung.
   int? _topScore(Recommendation recommendation) {

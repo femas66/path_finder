@@ -3,11 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
-import '../../../../core/errors/app_exception.dart';
-import '../../../../core/errors/error_mapper.dart';
-import '../../../../core/widgets/error_view.dart';
 import '../providers/recommendation_controller.dart';
 import '../widgets/ml_processing_view.dart';
+import '../widgets/recommendation_failure_view.dart';
 
 class RecommendationProcessingPage extends ConsumerStatefulWidget {
   const RecommendationProcessingPage({super.key, required this.consentAt});
@@ -41,8 +39,7 @@ class _RecommendationProcessingPageState
           .generate(consentAt: consentAt);
       if (result == null) return;
     } catch (_) {
-      // Kegagalan sudah tersimpan pada state controller; UI menampilkannya
-      // lewat ErrorView di bawah.
+      // Kegagalan sudah tersimpan pada state controller.
       return;
     }
 
@@ -62,9 +59,12 @@ class _RecommendationProcessingPageState
     if (widget.consentAt == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Analisis Cerita')),
-        body: ErrorView(
-          message: 'Persetujuan diperlukan sebelum menganalisis cerita.',
-          onRetry: () => context.go(AppRoutePaths.recommendation),
+        body: SafeArea(
+          child: RecommendationFailureView(
+            onRetry: () => context.go(AppRoutePaths.recommendation),
+            onEdit: () => context.go(AppRoutePaths.story),
+            onBack: _leave,
+          ),
         ),
       );
     }
@@ -81,7 +81,12 @@ class _RecommendationProcessingPageState
         backgroundColor: const Color(0xFFF8FAFC),
         body: SafeArea(
           child: hasError
-              ? _buildError(state.error!)
+              ? RecommendationFailureView(
+                  error: state.error,
+                  onRetry: _start,
+                  onEdit: () => context.go(AppRoutePaths.story),
+                  onBack: _leave,
+                )
               : _buildProcessing(isCompleted),
         ),
       ),
@@ -91,39 +96,4 @@ class _RecommendationProcessingPageState
   Widget _buildProcessing(bool isCompleted) {
     return MlProcessingView(isCompleted: isCompleted, onLeave: _leave);
   }
-
-  Widget _buildError(Object error) {
-    final exception = ErrorMapper.fromObject(error);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ErrorView(
-              message: exception.message,
-              icon: _iconFor(exception),
-              onRetry: _start,
-            ),
-            TextButton(
-              onPressed: () => context.go(AppRoutePaths.story),
-              child: const Text('Ubah cerita'),
-            ),
-            TextButton(
-              onPressed: _leave,
-              child: const Text('Kembali ke Beranda'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  IconData _iconFor(AppException exception) => switch (exception) {
-    NetworkException() => Icons.wifi_off_rounded,
-    ServerException() => Icons.cloud_off_rounded,
-    ValidationException() => Icons.edit_note_rounded,
-    _ => Icons.error_outline_rounded,
-  };
 }
