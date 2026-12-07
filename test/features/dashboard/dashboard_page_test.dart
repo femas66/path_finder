@@ -1,5 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_finder/core/network/network_providers.dart';
 import 'package:path_finder/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:path_finder/features/dashboard/presentation/widgets/dashboard_bottom_navbar.dart';
 
@@ -28,17 +31,72 @@ void main() {
       expect(find.text('Status Lamaran Terkini'), findsOneWidget);
     });
 
-    testWidgets('switches to Lowongan tab when tapped', (
+    testWidgets('opens Lowongan, filters and changes server pages', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(const MaterialApp(home: DashboardPage()));
-
+      final requests = <Map<String, dynamic>>[];
+      final dio = Dio();
+      addTearDown(() => dio.close(force: true));
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (request, handler) {
+            requests.add(request.queryParameters);
+            final page = request.queryParameters['page'];
+            handler.resolve(
+              Response(
+                requestOptions: request,
+                data: {
+                  'success': true,
+                  'paging': {'total_page': 2},
+                  'data': [
+                    {
+                      'title': 'Lowongan API $page',
+                      'company': 'PT Contoh',
+                      'location': 'Bandung',
+                      'work_type': 'Hybrid',
+                      'category': 'Software Engineer Intern',
+                      'description': 'Deskripsi API',
+                      'required_skills': ['Dart'],
+                    },
+                  ],
+                },
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [dioClientProvider.overrideWithValue(dio)],
+          child: const MaterialApp(home: DashboardPage()),
+        ),
+      );
+      expect(requests, isEmpty);
       await tester.tap(find.text('Lowongan'));
       await tester.pumpAndSettle();
 
       expect(find.text('Daftar Lowongan IT'), findsOneWidget);
-      expect(find.text('Semua Lowongan'), findsOneWidget);
-      expect(find.text('Rekomendasi Matching (AI)'), findsOneWidget);
+      expect(find.text('Lowongan API 1'), findsOneWidget);
+      expect(find.text('Rekomendasi Matching (AI)'), findsNothing);
+      expect(find.text('Lamar Sekarang'), findsNothing);
+
+      await tester.ensureVisible(find.text('Selanjutnya'));
+      await tester.tap(find.text('Selanjutnya'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lowongan API 2'), findsOneWidget);
+      expect(requests.last['page'], 2);
+
+      await tester.ensureVisible(find.byType(TextField));
+      await tester.enterText(find.byType(TextField), ' Flutter ');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(requests.last['page'], 1);
+      expect(requests.last['search'], 'Flutter');
+
+      await tester.tap(find.text('Software Engineer Intern'));
+      await tester.pumpAndSettle();
+      expect(requests.last['category'], 'Software Engineer Intern');
+      expect(requests.last['search'], 'Flutter');
     });
 
     testWidgets('switches to Lamaran tab when tapped', (

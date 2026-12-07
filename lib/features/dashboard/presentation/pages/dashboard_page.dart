@@ -3,11 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/router.dart';
-import '../../data/job_vacancy_data.dart';
 import '../widgets/application_status_card.dart';
 import '../widgets/dashboard_app_bar.dart';
 import '../widgets/dashboard_bottom_navbar.dart';
 import '../widgets/job_vacancy_card.dart';
+import '../widgets/student_jobs_tab.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, this.initialIndex = 0});
@@ -44,7 +44,7 @@ class _DashboardPageState extends State<DashboardPage> {
             onNavigateToJobs: () => _onTabSelected(1),
             onNavigateToApplications: () => _onTabSelected(2),
           ),
-          const _JobsTab(),
+          StudentJobsTab(active: _currentIndex == 1),
           const _ApplicationsTab(),
           const _ProfileTab(),
         ],
@@ -275,136 +275,6 @@ class _HomeTab extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Tab 2: Lowongan (Jobs / Melamar Lowongan & Matching)
-// ---------------------------------------------------------------------------
-class _JobsTab extends StatelessWidget {
-  const _JobsTab();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: const DashboardTabAppBar(
-        title: 'Daftar Lowongan IT',
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Search Bar
-          TextField(
-            decoration: InputDecoration(
-              hintText: 'Cari posisi, keahlian, atau perusahaan...',
-              hintStyle: GoogleFonts.sen(
-                fontSize: 13,
-                color: const Color(0xFFA0A5BA),
-              ),
-              prefixIcon:
-                  const Icon(Icons.search_rounded, color: Color(0xFFA0A5BA)),
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Filter Tags
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _buildFilterChip('Semua Lowongan', isSelected: true),
-                const SizedBox(width: 8),
-                _buildFilterChip(
-                  'Rekomendasi Matching (AI)',
-                  isHighlighted: true,
-                ),
-                const SizedBox(width: 8),
-                _buildFilterChip('Frontend'),
-                const SizedBox(width: 8),
-                _buildFilterChip('Backend'),
-                const SizedBox(width: 8),
-                _buildFilterChip('Data Science'),
-                const SizedBox(width: 8),
-                _buildFilterChip('DevOps'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Jobs List from JobVacancyData
-          ...JobVacancyData.jobs.map(
-            (job) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: JobVacancyCard(
-                title: job.title,
-                company: job.company,
-                location: job.location,
-                type: job.type,
-                matchScore: job.matchScore,
-                description: job.description,
-                onTap: () =>
-                    context.push(AppRoutePaths.jobDetail, extra: job),
-                onApply: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Lamaran terkirim untuk ${job.title}!'),
-                      backgroundColor: const Color(0xFF2373F4),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFilterChip(
-    String label, {
-    bool isSelected = false,
-    bool isHighlighted = false,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: isSelected
-            ? const Color(0xFF2373F4)
-            : (isHighlighted ? const Color(0xFFECFDF5) : Colors.white),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isSelected
-              ? const Color(0xFF2373F4)
-              : (isHighlighted
-                  ? const Color(0xFF10B981)
-                  : const Color(0xFFE2E8F0)),
-        ),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.sen(
-          fontSize: 12,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-          color: isSelected
-              ? Colors.white
-              : (isHighlighted
-                  ? const Color(0xFF047857)
-                  : const Color(0xFF475569)),
-        ),
-      ),
     );
   }
 }
