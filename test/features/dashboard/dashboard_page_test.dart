@@ -270,7 +270,7 @@ void main() {
       for (final text in [
         'Status Lamaran Terkini',
         'Lihat Semua',
-        'Belum ada lamaran.',
+        'Belum ada lamaran',
         'Rekomendasi Lowongan Untukmu',
         'Lihat Analisis',
         'Analisis cerita untuk melihat rekomendasi.',
@@ -295,11 +295,36 @@ void main() {
       expect(find.byTooltip('Status Analisis'), findsOneWidget);
       await tap(tester, 'Eksplorasi');
       expect(find.text('Filter AI'), findsOneWidget);
-      await tap(tester, 'Lamaran');
-      expect(find.text('Riwayat Lamaran'), findsOneWidget);
-      expect(find.text('Belum ada lamaran.'), findsOneWidget);
     });
   }
+
+  testWidgets('empty application history is centered and refreshable', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, 'Lamaran');
+
+    final message = find.text('Belum ada lamaran');
+    expect(message, findsOneWidget);
+    expect(find.text('Status Lamaran'), findsOneWidget);
+    expect(find.text('Lamaran'), findsOneWidget);
+    expect(find.text('Riwayat Lamaran'), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+    final scrollable = find.ancestor(
+      of: message,
+      matching: find.byType(Scrollable),
+    );
+    expect(tester.getCenter(message), tester.getCenter(scrollable));
+
+    final historyReads = requests.where(
+      (r) => r.method == 'GET' && r.path == '/api/mahasiswa/applications',
+    );
+    final readsBeforeRefresh = historyReads.length;
+    await tester.drag(message, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(historyReads.length, readsBeforeRefresh + 1);
+    expect(message, findsOneWidget);
+  });
 
   testWidgets('failed home reads wait for manual retry', (tester) async {
     failHomeReads = true;
@@ -331,7 +356,7 @@ void main() {
       unorderedEquals([...paths, ...paths]),
     );
     expect(find.text('Status Lamaran Terkini'), findsNothing);
-    expect(find.text('Belum ada lamaran.'), findsNothing);
+    expect(find.text('Belum ada lamaran'), findsNothing);
     expect(find.text('Lowongan API 1'), findsOneWidget);
   });
 
@@ -534,6 +559,10 @@ void main() {
       expect(find.text('Seleksi Berkas'), findsNothing);
       await tap(tester, 'Ditolak (0)');
       expect(find.text('Tidak ada lamaran dengan status ini.'), findsOneWidget);
+      expect(find.text('Riwayat Lamaran'), findsOneWidget);
+      expect(find.text('Semua (1)'), findsOneWidget);
+      expect(find.text('Ditolak (0)'), findsOneWidget);
+      expect(find.text('Belum ada lamaran'), findsNothing);
     },
   );
 }
