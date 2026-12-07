@@ -13,12 +13,17 @@ class DioCompanyJobsRepository implements CompanyJobsRepository {
     Map<String, dynamic>? data,
     int page = 1,
     int size = 10,
+    bool closed = false,
   }) async {
     try {
       final response = data == null
           ? await dio.get<dynamic>(
               '/api/mitra/jobs',
-              queryParameters: {'page': page, 'size': size, 'status': 'aktif'},
+              queryParameters: {
+                'page': page,
+                'size': size,
+                'status': closed ? 'ditutup' : 'aktif',
+              },
             )
           : await dio.post<dynamic>('/api/mitra/jobs', data: data);
       final body = Map<String, dynamic>.from(response.data as Map);
@@ -51,9 +56,13 @@ class DioCompanyJobsRepository implements CompanyJobsRepository {
   }
 
   @override
-  Future<CompanyJobsPage> list({int page = 1, int size = 10}) async {
+  Future<CompanyJobsPage> list({
+    int page = 1,
+    int size = 10,
+    bool closed = false,
+  }) async {
     try {
-      final body = await _request(page: page, size: size);
+      final body = await _request(page: page, size: size, closed: closed);
       final paging = body['paging'] as Map;
       return CompanyJobsPage(
         (body['data'] as List).map(_job).toList(),
@@ -63,6 +72,38 @@ class DioCompanyJobsRepository implements CompanyJobsRepository {
       );
     } catch (error, stack) {
       throw ErrorMapper.fromObject(error, stack);
+    }
+  }
+
+  @override
+  Future<void> setClosed(
+    String id, {
+    required bool closed,
+    required String token,
+  }) async {
+    final status = closed ? 'ditutup' : 'aktif';
+    try {
+      final response = await dio.patch<Map<String, dynamic>>(
+        '/api/mitra/jobs/${Uri.encodeComponent(id)}',
+        data: {'status': status},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final body = response.data;
+      if (body?['success'] != true) {
+        throw ServerException(
+          message:
+              body?['message'] as String? ??
+              'Status lowongan tidak dapat diubah.',
+        );
+      }
+      final data = body?['data'];
+      if (data is! Map || data['id'] != id || data['status'] != status) {
+        throw const ServerException(
+          message: 'Status lowongan belum terkonfirmasi. Muat ulang daftar.',
+        );
+      }
+    } on DioException catch (error) {
+      throw ErrorMapper.fromDioException(error);
     }
   }
 

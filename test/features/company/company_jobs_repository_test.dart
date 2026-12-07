@@ -94,6 +94,56 @@ void main() {
       });
     },
   );
+  test(
+    'closed query and owned status PATCH use server tokens and verify response',
+    () async {
+      final requests = <RequestOptions>[];
+      var mismatch = false;
+      final dio = Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (r, h) {
+              requests.add(r);
+              h.resolve(
+                Response(
+                  requestOptions: r,
+                  data: {
+                    'success': true,
+                    if (r.method == 'GET') ...{
+                      'data': [],
+                      'paging': {'page': 1, 'total_page': 0, 'total_item': 0},
+                    } else
+                      'data': {
+                        'id': mismatch ? 'other' : 'server-id',
+                        'status': r.data['status'],
+                      },
+                  },
+                ),
+              );
+            },
+          ),
+        );
+      final repository = DioCompanyJobsRepository(dio);
+      await repository.list(closed: true);
+      expect(requests.single.queryParameters['status'], 'ditutup');
+      await repository.setClosed(
+        'server-id',
+        closed: true,
+        token: 'mitra-token',
+      );
+      expect(requests.last.method, 'PATCH');
+      expect(requests.last.path, '/api/mitra/jobs/server-id');
+      expect(requests.last.headers['Authorization'], 'Bearer mitra-token');
+      expect(requests.last.data, {'status': 'ditutup'});
+      mismatch = true;
+      await expectLater(
+        repository.setClosed('server-id', closed: false, token: 'mitra-token'),
+        throwsA(isA<ServerException>()),
+      );
+      expect(requests.last.data, {'status': 'aktif'});
+    },
+  );
+
   test('validation matches backend limits before network request', () async {
     final invalid = [
       input(title: 'ab'),

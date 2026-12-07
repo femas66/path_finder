@@ -35,13 +35,13 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      final jobsSub = container.listen(companyJobsProvider, (_, _) {});
+      final jobsSub = container.listen(companyJobsProvider(false), (_, _) {});
       final filterSub = container.listen(applicantJobsProvider, (_, _) {});
       final createSub = container.listen(createJobProvider, (_, _) {});
       addTearDown(jobsSub.close);
       addTearDown(filterSub.close);
       addTearDown(createSub.close);
-      await container.read(companyJobsProvider.future);
+      await container.read(companyJobsProvider(false).future);
       await container.read(applicantJobsProvider.future);
       final input = CreateCompanyJob(
         title: 'Flutter Intern',
@@ -58,7 +58,7 @@ void main() {
       expect(repo.creates.length, 1);
       repo.pendingCreate!.complete(jobFixture());
       expect((await first)!.id, 'job-1');
-      await container.read(companyJobsProvider.future);
+      await container.read(companyJobsProvider(false).future);
       await container.read(applicantJobsProvider.future);
       expect(repo.listCalls, 2);
       expect(applicants.jobCalls, 2);
@@ -74,20 +74,20 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    final sub = container.listen(companyJobsProvider, (_, _) {});
+    final sub = container.listen(companyJobsProvider(false), (_, _) {});
     addTearDown(sub.close);
-    await container.read(companyJobsProvider.future);
+    await container.read(companyJobsProvider(false).future);
     final pending = Completer<CompanyJobsPage>();
     repo.pendingList = pending;
-    final more = container.read(companyJobsProvider.notifier).loadMore();
+    final more = container.read(companyJobsProvider(false).notifier).loadMore();
     repo.pendingList = null;
     repo.empty = true;
     container.invalidate(companyJobsProvider);
-    await container.read(companyJobsProvider.future);
+    await container.read(companyJobsProvider(false).future);
     pending.complete(CompanyJobsPage([jobFixture('stale')], 2, false, 2));
     await more;
     expect(
-      container.read(companyJobsProvider).requireValue.result.items,
+      container.read(companyJobsProvider(false)).requireValue.result.items,
       isEmpty,
     );
   });

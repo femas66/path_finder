@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/router.dart';
 
 import '../../../../app/theme.dart';
-import '../../data/company_mock_data.dart';
+import '../../../auth/presentation/providers/auth_controller.dart';
+import '../providers/company_profile_provider.dart';
 
-import '../../domain/models/company_profile.dart';
 import '../../domain/models/company_job.dart';
 import '../widgets/company_app_bar.dart';
 import '../widgets/company_bottom_navbar.dart';
@@ -15,26 +16,23 @@ import '../widgets/tabs/company_home_tab.dart';
 import '../widgets/tabs/company_profile_tab.dart';
 import '../widgets/tabs/post_job_tab.dart';
 
-class CompanyDashboardPage extends StatefulWidget {
+class CompanyDashboardPage extends ConsumerStatefulWidget {
   const CompanyDashboardPage({super.key, this.initialIndex = 0});
 
   final int initialIndex;
 
   @override
-  State<CompanyDashboardPage> createState() => _CompanyDashboardPageState();
+  ConsumerState<CompanyDashboardPage> createState() =>
+      _CompanyDashboardPageState();
 }
 
-class _CompanyDashboardPageState extends State<CompanyDashboardPage> {
+class _CompanyDashboardPageState extends ConsumerState<CompanyDashboardPage> {
   late int _currentIndex;
-
-  late CompanyProfile _companyProfile;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
-
-    _companyProfile = CompanyMockData.getInitialCompanyProfile();
   }
 
   void _onTabSelected(int index) {
@@ -47,28 +45,17 @@ class _CompanyDashboardPageState extends State<CompanyDashboardPage> {
     setState(() => _currentIndex = 0);
   }
 
-  void _handleProfileUpdated(CompanyProfile updatedProfile) {
-    setState(() {
-      _companyProfile = updatedProfile;
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Profil perusahaan berhasil diperbarui'),
-        duration: Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    ref.watch(companyProfileProvider);
+    final user = ref.watch(authControllerProvider).asData?.value?.user;
+    final name = user?.isMitra == true ? user!.name.trim() : '';
     // ponytail: Keep this portal light until its fixed surfaces support dark mode.
     return Theme(
       data: AppTheme.lightTheme,
       child: Scaffold(
         appBar: CompanyAppBar(
-          companyName: _companyProfile.companyName,
+          companyName: name.isEmpty ? 'Portal Mitra' : name,
           onNotificationTap: () =>
               context.push(AppRoutePaths.companyNotifications),
         ),
@@ -81,10 +68,7 @@ class _CompanyDashboardPageState extends State<CompanyDashboardPage> {
             ),
             PostJobTab(onJobCreated: _handleJobCreated),
             const CandidatesTab(),
-            CompanyProfileTab(
-              profile: _companyProfile,
-              onProfileUpdated: _handleProfileUpdated,
-            ),
+            const CompanyProfileTab(),
           ],
         ),
         bottomNavigationBar: CompanyBottomNavbar(

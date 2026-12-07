@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path_finder/features/auth/domain/entities/auth_session.dart';
+import 'package:path_finder/features/auth/domain/entities/auth_user.dart';
 
 import 'auth_providers.dart';
 
@@ -82,6 +83,20 @@ class AuthController extends _$AuthController {
     }
 
     return state.value;
+  }
+
+  bool applyMitraProfile(AuthSession expected, AuthUser user) {
+    if (!identical(state.asData?.value, expected) ||
+        !expected.user.isMitra ||
+        !user.isMitra ||
+        user.id != expected.user.id) {
+      return false;
+    }
+    // Restore always verifies /api/auth/me before exposing the cached session.
+    if (user != expected.user) {
+      state = AsyncData(AuthSession(token: expected.token, user: user));
+    }
+    return true;
   }
 
   Future<void> logout() async {
