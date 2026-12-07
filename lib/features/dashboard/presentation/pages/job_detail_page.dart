@@ -6,8 +6,7 @@ import '../../domain/models/job_vacancy.dart';
 /// Halaman detail sebuah lowongan magang/kerja (Detail Magang).
 ///
 /// Menampilkan informasi lengkap lowongan: header (posisi, perusahaan, lokasi),
-/// deskripsi posisi, syarat & kualifikasi, profil industri, serta tombol
-/// pemicu pendaftaran di bagian bawah.
+/// deskripsi posisi, serta keahlian wajib dan opsional.
 class JobDetailPage extends StatelessWidget {
   const JobDetailPage({super.key, required this.job});
 
@@ -31,10 +30,7 @@ class JobDetailPage extends StatelessWidget {
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(
-            color: const Color(0xFFE2E8F0),
-            height: 1,
-          ),
+          child: Container(color: const Color(0xFFE2E8F0), height: 1),
         ),
       ),
       body: ListView(
@@ -45,7 +41,10 @@ class JobDetailPage extends StatelessWidget {
           _SectionCard(
             title: 'Deskripsi Posisi',
             child: Text(
-              job.description,
+              [
+                job.category,
+                job.description,
+              ].where((value) => value.isNotEmpty).join('\n\n'),
               style: GoogleFonts.sen(
                 fontSize: 13,
                 color: const Color(0xFF334155),
@@ -59,6 +58,8 @@ class JobDetailPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (job.requirements.isEmpty)
+                  Text('Tidak dicantumkan.', style: GoogleFonts.sen()),
                 for (var i = 0; i < job.requirements.length; i++) ...[
                   _RequirementRow(text: job.requirements[i]),
                   if (i < job.requirements.length - 1)
@@ -67,79 +68,19 @@ class JobDetailPage extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          _SectionCard(
-            title: 'Profil Industri',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  job.industryProfile,
-                  style: GoogleFonts.sen(
-                    fontSize: 13,
-                    color: const Color(0xFF334155),
-                    height: 1.55,
-                  ),
-                ),
-                if (job.facilities.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Text(
-                    'Fasilitas',
-                    style: GoogleFonts.sen(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0F172A),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  for (var i = 0; i < job.facilities.length; i++) ...[
-                    _RequirementRow(text: job.facilities[i]),
-                    if (i < job.facilities.length - 1)
-                      const SizedBox(height: 10),
-                  ],
+          if (job.optionalSkills.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _SectionCard(
+              title: 'Keahlian Opsional',
+              child: Column(
+                children: [
+                  for (final skill in job.optionalSkills)
+                    _RequirementRow(text: skill),
                 ],
-              ],
+              ),
             ),
-          ),
+          ],
         ],
-      ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: FilledButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Lamaran terkirim untuk ${job.title}!'),
-                    backgroundColor: const Color(0xFF2373F4),
-                  ),
-                );
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF2373F4),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: Text(
-                'Lamar Sekarang',
-                style: GoogleFonts.sen(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -307,10 +248,6 @@ class _HeaderCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (job.matchScore != null) ...[
-                const SizedBox(width: 8),
-                _MatchBadge(score: job.matchScore!),
-              ],
             ],
           ),
           const SizedBox(height: 14),
@@ -324,43 +261,21 @@ class _HeaderCard extends StatelessWidget {
                 color: Color(0xFF64748B),
               ),
               const SizedBox(width: 6),
-              Text(
-                job.type != null ? '${job.location} • ${job.type}' : job.location,
-                style: GoogleFonts.sen(
-                  fontSize: 12.5,
-                  color: const Color(0xFF64748B),
+              Expanded(
+                child: Text(
+                  [
+                    job.location,
+                    job.type,
+                  ].where((value) => value.isNotEmpty).join(' • '),
+                  style: GoogleFonts.sen(
+                    fontSize: 12.5,
+                    color: const Color(0xFF64748B),
+                  ),
                 ),
               ),
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Badge persentase kecocokan.
-class _MatchBadge extends StatelessWidget {
-  const _MatchBadge({required this.score});
-
-  final int score;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: const Color(0xFFECFDF5),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF059669).withValues(alpha: 0.25)),
-      ),
-      child: Text(
-        '$score% Match',
-        style: GoogleFonts.sen(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: const Color(0xFF059669),
-        ),
       ),
     );
   }
