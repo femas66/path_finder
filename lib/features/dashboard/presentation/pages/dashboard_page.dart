@@ -124,6 +124,35 @@ class _HomeTab extends ConsumerWidget {
     final applications = ref.watch(studentApplicationsProvider);
     final recommendation = ref.watch(recommendationControllerProvider);
     final scores = ref.watch(studentMatchScoresProvider);
+    final applicationSummary = applications.when<Widget?>(
+      skipLoadingOnRefresh: false,
+      loading: StudentLoading.new,
+      error: (error, _) => StudentRetry(
+        error: error,
+        onRetry: () => ref.invalidate(studentApplicationsProvider),
+      ),
+      data: (items) => items.isEmpty
+          ? null
+          : _applicationCard(context, items.first, onNavigateToApplications),
+    );
+    final recommendationSummary = recommendation.when<Widget?>(
+      loading: StudentLoading.new,
+      error: (_, _) =>
+          const Text('Analisis gagal. Buka hasil analisis untuk mencoba lagi.'),
+      data: (result) => result == null || result.items.isEmpty
+          ? null
+          : Column(
+              children: [
+                for (final item in result.items.take(2))
+                  RecommendationCard(
+                    item: item,
+                    onTap: item.jobId.isEmpty
+                        ? null
+                        : () => context.push(AppRoutePaths.job(item.jobId)),
+                  ),
+              ],
+            ),
+    );
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: DashboardHomeAppBar(
@@ -156,62 +185,24 @@ class _HomeTab extends ConsumerWidget {
           padding: const EdgeInsets.all(20),
           children: [
             _buildStoryBanner(context),
-            const SizedBox(height: 24),
-            _buildSectionHeader(
-              title: 'Status Lamaran Terkini',
-              actionText: 'Lihat Semua',
-              onAction: onNavigateToApplications,
-            ),
-            applications.when(
-              skipLoadingOnRefresh: false,
-              loading: StudentLoading.new,
-              error: (error, _) => StudentRetry(
-                error: error,
-                onRetry: () => ref.invalidate(studentApplicationsProvider),
+            if (applicationSummary != null) ...[
+              const SizedBox(height: 24),
+              _buildSectionHeader(
+                title: 'Status Lamaran Terkini',
+                actionText: 'Lihat Semua',
+                onAction: onNavigateToApplications,
               ),
-              data: (items) => items.isEmpty
-                  ? const Text('Belum ada lamaran.')
-                  : _applicationCard(
-                      context,
-                      items.first,
-                      onNavigateToApplications,
-                    ),
-            ),
-            const SizedBox(height: 24),
-            _buildSectionHeader(
-              title: 'Rekomendasi Lowongan Untukmu',
-              actionText: 'Lihat Analisis',
-              onAction: () => context.push(AppRoutePaths.recommendation),
-            ),
-            recommendation.when(
-              loading: StudentLoading.new,
-              error: (_, _) => const Text(
-                'Analisis gagal. Buka hasil analisis untuk mencoba lagi.',
+              applicationSummary,
+            ],
+            if (recommendationSummary != null) ...[
+              const SizedBox(height: 24),
+              _buildSectionHeader(
+                title: 'Rekomendasi Lowongan Untukmu',
+                actionText: 'Lihat Analisis',
+                onAction: () => context.push(AppRoutePaths.recommendation),
               ),
-              data: (result) {
-                if (result == null) {
-                  return const Text(
-                    'Analisis cerita untuk melihat rekomendasi.',
-                  );
-                }
-                if (result.items.isEmpty) {
-                  return const Text(
-                    'Belum ada lowongan yang direkomendasikan.',
-                  );
-                }
-                return Column(
-                  children: [
-                    for (final item in result.items.take(2))
-                      RecommendationCard(
-                        item: item,
-                        onTap: item.jobId.isEmpty
-                            ? null
-                            : () => context.push(AppRoutePaths.job(item.jobId)),
-                      ),
-                  ],
-                );
-              },
-            ),
+              recommendationSummary,
+            ],
             const SizedBox(height: 24),
             _buildSectionHeader(
               title: 'Lowongan Aktif',
