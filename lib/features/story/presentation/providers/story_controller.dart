@@ -1,6 +1,9 @@
 import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:path_finder/features/auth/presentation/providers/auth_controller.dart';
 import 'package:path_finder/features/story/domain/entities/user_story.dart';
+
 import 'story_providers.dart';
 
 part 'story_controller.g.dart';
@@ -15,25 +18,30 @@ part 'story_controller.g.dart';
 @Riverpod(keepAlive: true)
 class StoryController extends _$StoryController {
   @override
-  FutureOr<UserStory?> build() => null;
+  FutureOr<UserStory?> build() {
+    ref.watch(authControllerProvider);
+    return null;
+  }
 
   /// Mengirim cerita dan mengembalikan hasilnya.
   ///
   /// Melempar `AppException` bila gagal, sehingga UI bisa menampilkan pesan
   /// dari [ErrorMapper].
-  Future<UserStory?> submit(String content) async {
+  Future<UserStory?> submit(String content, {String? storyId}) async {
+    final session = ref.read(authControllerProvider).asData?.value;
     state = const AsyncLoading();
     final repository = ref.read(storyRepositoryProvider);
 
-    state = await AsyncValue.guard(() async {
-      return await repository.submitStory(content: content);
-    });
-
-    if (state.hasError) {
-      throw state.error!;
+    final result = await AsyncValue.guard(
+      () => repository.submitStory(content: content, storyId: storyId),
+    );
+    if (!ref.mounted ||
+        ref.read(authControllerProvider).asData?.value != session) {
+      return null;
     }
-
-    return state.value;
+    state = result;
+    if (result.hasError) throw result.error!;
+    return result.value;
   }
 
   void reset() {

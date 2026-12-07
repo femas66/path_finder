@@ -90,7 +90,13 @@ class _SlowAuthRepository implements AuthRepository {
 
 class _SlowStoryRepository implements StoryRepository {
   @override
-  Future<UserStory> submitStory({required String content}) async {
+  Future<UserStory?> currentStory() async => null;
+
+  @override
+  Future<UserStory> submitStory({
+    required String content,
+    String? storyId,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     return UserStory(id: 'story_1', content: content);
   }
@@ -152,6 +158,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           storyRepositoryProvider.overrideWithValue(_SlowStoryRepository()),
+          authRepositoryProvider.overrideWithValue(_SlowAuthRepository()),
         ],
       );
       addTearDown(container.dispose);

@@ -6,13 +6,15 @@ import '../../../recommendation/presentation/providers/recommendation_controller
 import '../../data/student_repository.dart';
 import '../../domain/models/job_vacancy.dart';
 
-final studentRepositoryProvider = Provider.autoDispose(
-  (ref) => StudentRepository(ref.watch(dioClientProvider)),
-);
+final studentRepositoryProvider = Provider.autoDispose((ref) {
+  ref.watch(authControllerProvider);
+  return StudentRepository(ref.watch(dioClientProvider));
+});
 
 final studentJobProvider = FutureProvider.autoDispose
     .family<JobVacancy, String>(
       (ref, id) => ref.watch(studentRepositoryProvider).job(id),
+      retry: (_, _) => null,
     );
 
 final studentApplicationsProvider = FutureProvider.autoDispose(
@@ -22,6 +24,7 @@ final studentApplicationsProvider = FutureProvider.autoDispose(
 
 final studentProfileProvider = FutureProvider.autoDispose(
   (ref) => ref.watch(studentRepositoryProvider).profile(),
+  retry: (_, _) => null,
 );
 
 final studentMatchScoresProvider = Provider.autoDispose<Map<String, int>>((

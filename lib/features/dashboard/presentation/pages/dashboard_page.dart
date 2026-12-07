@@ -129,13 +129,13 @@ class _HomeTab extends ConsumerWidget {
       appBar: DashboardHomeAppBar(
         actions: [
           IconButton(
-            tooltip: 'Notifikasi',
+            tooltip: 'Status Analisis',
             onPressed: () => context.push(AppRoutePaths.studentNotifications),
             icon: Badge(
               isLabelVisible:
                   recommendation.hasError ||
                   recommendation.asData?.value != null,
-              child: const Icon(Icons.notifications_outlined),
+              child: const Icon(Icons.analytics_outlined),
             ),
           ),
         ],
@@ -345,7 +345,7 @@ class _HomeTab extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Mulai Cerita',
+                          'Buka Cerita Diri',
                           style: GoogleFonts.sen(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,

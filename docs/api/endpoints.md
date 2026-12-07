@@ -53,13 +53,15 @@ Catatan: Backend Go tidak menggunakan objek bersarang `error.code`. Untuk keperl
 | Modul | Status di Backend Go | Status di Mobile Flutter | Keterangan |
 | :--- | :--- | :--- | :--- |
 | Autentikasi (Auth) | Aktif | Terhubung | Register, Login, Forgot Password, Me. |
-| Profil Pengguna | Aktif | Parsial | Endpoint Mahasiswa dan Mitra siap diintegrasikan. |
-| Cerita Diri (Story) | Aktif | Terhubung | Simpan dan edit cerita reflektif (status: pending). |
-| Katalog Lowongan (Jobs) | Aktif | Mock Data | UI siap dialihkan dari mock data ke API riil. |
-| Manajemen Lowongan Mitra | Aktif | Mock Data | UI siap dialihkan dari mock data ke API riil. |
-| Lamaran Magang (Applications) | Aktif | Dalam Proses | Backend siap menangani flow lamaran dan seleksi. |
-| Notifikasi FCM | Aktif | Tersedia | Endpoint update FCM token siap dipanggil. |
-| Rekomendasi Cerdas (ML) | Belum Ada | Placeholder UI | Pipeline ML masih offline; endpoint backend belum dibuat. |
+| Profil Mahasiswa | Aktif | Terhubung | GET/PATCH profil, dokumen via URL. |
+| Cerita Diri (Story) | Aktif | Terhubung | GET cerita terakhir, POST pertama, PATCH edit. |
+| Katalog Lowongan (Jobs) | Aktif | Terhubung | Pencarian, kategori, pagination, detail. |
+| Manajemen Lowongan Mitra | Aktif | Terhubung | Lihat [integrasi lowongan mitra](../company-jobs.md). |
+| Lamaran Magang (Applications) | Aktif | Terhubung | Lamar lowongan mitra, baca keputusan dari riwayat. |
+| Notifikasi FCM | Penyimpanan token | Tidak terhubung | Tidak ada push mahasiswa dari alur lamaran/analisis Go lokal. |
+| Rekomendasi Cerdas (ML) | Aktif | Terhubung | POST sinkron; hasil hanya pada sesi berjalan. |
+
+Lihat [audit alur mahasiswa](../student-api-audit.md) untuk cakupan layar, selisih kontrak, dan batas integrasi.
 
 ---
 
@@ -197,7 +199,7 @@ Backend mendukung prefiks `/api/auth/*` serta alias `/api/users/*`.
 - Method dan Path: `PATCH /api/users/fcm-token`
 - Auth: Bearer Token
 - Request Body: `{ "fcm_token": "token_fcm_dari_perangkat..." }`
-- Respons 200 OK: Token perangkat berhasil disimpan untuk menerima notifikasi status lamaran.
+- Respons 200 OK: Token perangkat disimpan; respons ini tidak menjamin pengiriman push.
 
 ---
 
@@ -370,11 +372,8 @@ Backend mendukung prefiks `/api/auth/*` serta alias `/api/users/*`.
 
 ---
 
-### G. Modul Rekomendasi Machine Learning (Status Realitas)
+### G. Rekomendasi Machine Learning
 
-- Status Saat Ini: Belum diimplementasikan di Backend Go.
-- Kondisi Repository `pathfinder-ml`: Repositori ML berisi modul Python untuk pipeline offline (ekstraksi NER IndoBERT, normalisasi skill, kemiripan embedding e5-small, dan rule-based readiness scorer). Namun, pipeline ini belum diekspos sebagai HTTP server dan belum dihubungkan ke backend Go.
-- Kondisi di Backend Go: Tidak ada route `/api/recommendations`.
-- Pedoman untuk Frontend Flutter:
-  - File `recommendation_remote_source.dart` yang memanggil `/api/recommendations` akan menghasilkan error 404 Not Found pada server aktif.
-  - Tangani kondisi ini dengan graceful fallback atau pesan informatif kepada pengguna bahwa analisis cerita sedang dalam antrean atau tahap pengembangan.
+- `POST /api/recommendations`, bearer role `mahasiswa`, JSON tepat satu field `consent_at` (RFC3339).
+- Go memakai cerita terakhir milik pemanggil dan katalog aktif. Hasil sinkron berada di `data`, maksimal tiga item; `matching_score` nullable.
+- Tidak ada endpoint progres, pemulihan hasil, atau riwayat rekomendasi. `404` dapat berarti belum ada cerita, bukan endpoint belum tersedia.

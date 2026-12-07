@@ -12,14 +12,34 @@ import 'package:path_finder/features/story/presentation/providers/story_provider
 import 'package:path_finder/features/story/presentation/widgets/story_input_field.dart';
 
 class _FakeStoryRepository implements StoryRepository {
-  _FakeStoryRepository({this.shouldFail = false});
+  _FakeStoryRepository({
+    this.shouldFail = false,
+    this.savedStory,
+    this.loadFails = false,
+  });
 
   bool shouldFail;
+  bool loadFails;
+  final UserStory? savedStory;
+  String? updatedId;
+
+  @override
+  Future<UserStory?> currentStory() async {
+    if (loadFails) {
+      throw const NetworkException(message: 'Gagal memuat cerita.');
+    }
+    return savedStory;
+  }
+
   String? lastContent;
   int submitCount = 0;
 
   @override
-  Future<UserStory> submitStory({required String content}) async {
+  Future<UserStory> submitStory({
+    required String content,
+    String? storyId,
+  }) async {
+    updatedId = storyId;
     submitCount++;
     lastContent = content;
 
@@ -83,6 +103,54 @@ String _validStory() => 'a' * (StoryInputField.minStoryLength + 10);
 
 void main() {
   group('StoryPage Widget Tests', () {
+    for (final edit in [false, true]) {
+      testWidgets('loads saved story; writes only if edited: $edit', (
+        tester,
+      ) async {
+        final repository = _FakeStoryRepository(
+          savedStory: UserStory(id: 'saved-id', content: _validStory()),
+        );
+        await _pumpStoryPage(tester, repository);
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          _validStory(),
+        );
+        if (edit) {
+          await tester.enterText(
+            find.byType(TextFormField),
+            '${_validStory()} perubahan',
+          );
+        }
+        await tester.tap(find.text('Analisis Ceritaku'));
+        await tester.pumpAndSettle();
+        expect(find.text('Processing Screen'), findsOneWidget);
+        expect(repository.submitCount, edit ? 1 : 0);
+        expect(repository.updatedId, edit ? 'saved-id' : null);
+      });
+    }
+
+    testWidgets('failed load requires retry before enabling writes', (
+      tester,
+    ) async {
+      final repository = _FakeStoryRepository(loadFails: true);
+      await _pumpStoryPage(tester, repository);
+      expect(find.text('Gagal memuat cerita.'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
+      repository.loadFails = false;
+      await tester.tap(find.text('Coba Lagi'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextFormField), findsOneWidget);
+      expect(repository.submitCount, 0);
+    });
+
+    test('length checks Unicode and Go storage escaping', () {
+      expect(StoryInputField.validate('🧑' * 25), isNotNull);
+      expect(StoryInputField.validate('🧑' * 50), isNull);
+      expect(StoryInputField.validate('&' * 401), isNotNull);
+    });
     testWidgets('renders single page form with textarea and submit button', (
       tester,
     ) async {

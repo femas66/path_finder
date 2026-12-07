@@ -59,7 +59,7 @@ Sistem PathFinder mendukung 3 peran pengguna (roles) dengan alur interaksi sebag
 3. Kelengkapan Profil: Mengisi foto profil, tautan berkas CV, dan tautan portofolio (wajib dilengkapi sebelum dapat melamar lowongan magang).
 4. Eksplorasi Katalog Lowongan: Menjelajahi lowongan magang aktif di DashboardPage berdasarkan kategori posisi, pencarian kata kunci, serta detail persyaratan teknis.
 5. Pendaftaran Magang (Applications): Mengajukan lamaran ke lowongan mitra. Berlaku aturan: mahasiswa hanya boleh memiliki 1 lamaran aktif berstatus pending.
-6. Pemantauan Seleksi dan Notifikasi: Menerima notifikasi status lamaran (accepted atau rejected) dari pihak mitra.
+6. Pemantauan Seleksi: Riwayat dari API menampilkan pending, accepted, atau rejected. Status Analisis terpisah, berlaku selama sesi; bukan push perangkat.
 
 ### 2. Mitra Industri / Perusahaan (mitra)
 1. Pendaftaran dan Kelola Profil Perusahaan: Mengelola identitas perusahaan, deskripsi, lokasi, dan logo.
@@ -82,7 +82,7 @@ Seluruh detail teknis endpoint API backend Go riil (path URL, method, payload JS
 
 > **Catatan Sinkronisasi Endpoint:**
 > - Dokumen `docs/api/endpoints.md` adalah rangkuman resmi yang diselaraskan dengan backend Go (`path-finder-backend`).
-> - Fitur Rekomendasi ML (`/api/recommendations`): Saat ini belum disediakan oleh backend Go. Backend Go saat ini baru menyimpan cerita dengan status pending. Di aplikasi Flutter, jangan membuat ketergantungan keras yang menyebabkan aplikasi crash ketika endpoint rekomendasi belum aktif.
+> - Rekomendasi ML (`POST /api/recommendations`) sinkron, memakai cerita terakhir dan persetujuan eksplisit. Tidak ada endpoint progres atau pemulihan hasil. Lihat `docs/student-api-audit.md` untuk bukti dan batas integrasi.
 
 ### Indeks Dokumentasi di Folder docs/
 ```

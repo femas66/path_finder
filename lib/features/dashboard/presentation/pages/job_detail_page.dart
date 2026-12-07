@@ -114,6 +114,36 @@ class _JobDetailPageState extends ConsumerState<JobDetailPage> {
   Widget _actions(JobVacancy job) {
     if (job.status != 'aktif') return const Text('Lowongan ditutup.');
     if (job.mitraId?.trim().isNotEmpty == true) {
+      final applications = ref.watch(studentApplicationsProvider);
+      if (!_sent && !_submitting) {
+        if (applications.isLoading) return const StudentLoading();
+        if (applications.hasError) {
+          return StudentRetry(
+            error: applications.error!,
+            onRetry: () => ref.invalidate(studentApplicationsProvider),
+          );
+        }
+        final items = applications.requireValue;
+        if (items.any((item) => item.status == 'accepted')) {
+          return const Text(
+            'Kamu sudah diterima magang dan tidak dapat melamar lagi.',
+          );
+        }
+        if (items.any((item) => item.status == 'pending')) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Tunggu keputusan lamaran aktif sebelum melamar lagi.',
+              ),
+              TextButton(
+                onPressed: () => ref.invalidate(studentApplicationsProvider),
+                child: const Text('Perbarui Status Lamaran'),
+              ),
+            ],
+          );
+        }
+      }
       return FilledButton(
         onPressed: _submitting || _sent ? null : () => _apply(job),
         child: Text(

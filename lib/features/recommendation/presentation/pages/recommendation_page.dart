@@ -120,7 +120,9 @@ class RecommendationPage extends ConsumerWidget {
             onFixStory: () => context.go(AppRoutePaths.story),
           )
         else if (recommendation.isEmpty)
-          _EmptyRecommendation(onStart: () => context.go(AppRoutePaths.story))
+          const Text(
+            'Analisis selesai, tetapi belum ada lowongan yang direkomendasikan.',
+          )
         else ...[
           _CatalogHeader(
             count: recommendation.items.length,
@@ -367,7 +369,7 @@ class _EmptyRecommendation extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Ceritakan dirimu dulu, lalu kami carikan magang yang paling cocok.',
+            'Belum ada hasil pada sesi ini. Buka Cerita Diri atau analisis ulang cerita terakhir.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, height: 1.6, color: _textMuted),
           ),
@@ -375,7 +377,7 @@ class _EmptyRecommendation extends StatelessWidget {
           FilledButton(
             onPressed: onStart,
             style: FilledButton.styleFrom(backgroundColor: _primary),
-            child: const Text('Tulis cerita diri'),
+            child: const Text('Buka Cerita Diri'),
           ),
         ],
       ),

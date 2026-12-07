@@ -21,14 +21,14 @@ class StudentNotificationsPage extends ConsumerWidget {
         ? 'Analisis selesai'
         : null;
     return Scaffold(
-      appBar: const DashboardTabAppBar(title: 'Notifikasi'),
+      appBar: const DashboardTabAppBar(title: 'Status Analisis'),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             if (title == null)
               Text(
-                'Belum ada notifikasi.',
+                'Belum ada analisis pada sesi ini.',
                 style: Theme.of(context).textTheme.bodyLarge,
               )
             else

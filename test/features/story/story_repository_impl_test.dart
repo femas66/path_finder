@@ -10,7 +10,7 @@ void main() {
       'message': 'Cerita berhasil disimpan dan sedang dianalisis',
       'data': {
         'id': 'story_7d1c9a54',
-        'content': 'Saya suka membuat prototipe antarmuka aplikasi.',
+        'content': 'Saya belajar Dart &amp; HTML &lt;b&gt; dan &amp;lt;.',
         'word_count': 8,
         'analysis_status': 'processing',
         'created_at': '2026-11-18T09:24:00Z',
@@ -35,25 +35,22 @@ void main() {
         ),
       );
 
-      repository = StoryRepositoryImpl(
-        remoteSource: StoryRemoteSource(dio),
-      );
+      repository = StoryRepositoryImpl(remoteSource: StoryRemoteSource(dio));
     });
 
-    test('submitStory returns a UserStory entity from the API response',
-        () async {
-      final story = await repository.submitStory(
-        content: 'Saya suka membuat prototipe antarmuka aplikasi.',
-      );
+    test(
+      'submitStory returns a UserStory entity from the API response',
+      () async {
+        final story = await repository.submitStory(
+          content: 'Saya suka membuat prototipe antarmuka aplikasi.',
+        );
 
-      expect(story.id, equals('story_7d1c9a54'));
-      expect(
-        story.content,
-        equals('Saya suka membuat prototipe antarmuka aplikasi.'),
-      );
-      expect(story.wordCount, equals(8));
-      expect(story.isProcessing, isTrue);
-      expect(story.createdAt, isNotNull);
-    });
+        expect(story.id, equals('story_7d1c9a54'));
+        expect(story.content, equals('Saya belajar Dart & HTML <b> dan &lt;.'));
+        expect(story.wordCount, equals(8));
+        expect(story.isProcessing, isTrue);
+        expect(story.createdAt, isNotNull);
+      },
+    );
   });
 }

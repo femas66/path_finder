@@ -12,8 +12,7 @@ class RegisterRequest {
   final String password;
   final String passwordConfirmation;
 
-  /// Backend Go menerima `admin | mitra | perusahaan | mahasiswa` dan
-  /// memakai `mahasiswa` sebagai default.
+  /// Registrasi publik di deployment hanya untuk mahasiswa.
   final String role;
 
   Map<String, dynamic> toJson() {

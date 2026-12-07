@@ -97,3 +97,41 @@ final class StoryRepositoryProvider
 }
 
 String _$storyRepositoryHash() => r'bd3bf669aa2f4e8c24be7991ba47bf8a18b9c491';
+
+@ProviderFor(currentStory)
+final currentStoryProvider = CurrentStoryProvider._();
+
+final class CurrentStoryProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<UserStory?>,
+          UserStory?,
+          FutureOr<UserStory?>
+        >
+    with $FutureModifier<UserStory?>, $FutureProvider<UserStory?> {
+  CurrentStoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noStoryRetry,
+        name: r'currentStoryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$currentStoryHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<UserStory?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<UserStory?> create(Ref ref) {
+    return currentStory(ref);
+  }
+}
+
+String _$currentStoryHash() => r'59d6efccbb3a9bd5b92f1f196910c907db45d518';
