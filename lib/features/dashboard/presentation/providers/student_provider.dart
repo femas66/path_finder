@@ -17,6 +17,7 @@ final studentJobProvider = FutureProvider.autoDispose
 
 final studentApplicationsProvider = FutureProvider.autoDispose(
   (ref) => ref.watch(studentRepositoryProvider).applications(),
+  retry: (_, _) => null,
 );
 
 final studentProfileProvider = FutureProvider.autoDispose(

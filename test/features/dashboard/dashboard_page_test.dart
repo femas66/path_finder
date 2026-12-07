@@ -63,6 +63,7 @@ void main() {
   late Map<String, dynamic> profile;
   late List<Map<String, dynamic>> applications;
   late bool rejectApply;
+  late bool failHomeReads;
   late String jobStatus;
   late String detailJobId;
   Recommendation? recommendation;
@@ -72,6 +73,7 @@ void main() {
     profile = {'name': 'Ayu Mahasiswa', 'email': 'ayu@example.test'};
     applications = [];
     rejectApply = false;
+    failHomeReads = false;
     jobStatus = 'aktif';
     detailJobId = 'job-1';
     recommendation = null;
@@ -80,6 +82,18 @@ void main() {
       InterceptorsWrapper(
         onRequest: (request, handler) {
           requests.add(request);
+          if (failHomeReads &&
+              (request.path == '/api/jobs' ||
+                  request.path == '/api/mahasiswa/applications')) {
+            handler.reject(
+              DioException.badResponse(
+                statusCode: 503,
+                requestOptions: request,
+                response: Response(requestOptions: request, statusCode: 503),
+              ),
+            );
+            return;
+          }
           final job = {
             'id': 'job-1',
             'status': jobStatus,
@@ -195,7 +209,8 @@ void main() {
         child: MaterialApp.router(routerConfig: router),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    if (!failHomeReads) await tester.pumpAndSettle();
   }
 
   Future<void> tap(WidgetTester tester, String text) async {
@@ -226,6 +241,38 @@ void main() {
       expect(find.text('Hasil analisis'), findsOneWidget);
     },
   );
+
+  testWidgets('failed home reads wait for manual retry', (tester) async {
+    failHomeReads = true;
+    await open(tester);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    const paths = ['/api/jobs', '/api/mahasiswa/applications'];
+    expect(requests.map((request) => request.path), unorderedEquals(paths));
+    expect(requests.firstWhere((r) => r.path == paths.first).queryParameters, {
+      'status': 'aktif',
+      'page': 1,
+      'size': 10,
+    });
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(
+      find.text('Server sedang mengalami gangguan (503).'),
+      findsNWidgets(2),
+    );
+    expect(find.text('Coba Lagi'), findsNWidgets(2));
+
+    failHomeReads = false;
+    await tap(tester, 'Coba Lagi');
+    await tap(tester, 'Coba Lagi');
+    expect(
+      requests.map((request) => request.path),
+      unorderedEquals([...paths, ...paths]),
+    );
+    expect(find.text('Belum ada lamaran.'), findsOneWidget);
+    expect(find.text('Lowongan API 1'), findsOneWidget);
+  });
 
   testWidgets('home renders API summary and navigates by ID to fresh detail', (
     tester,
@@ -389,6 +436,7 @@ void main() {
       expect(requests.last.path, '/api/jobs/job-1/apply');
       expect(requests.last.data, isNull);
       rejectApply = false;
+      failHomeReads = false;
       await tap(tester, 'Lamar Sekarang');
       await tap(tester, 'Kirim Lamaran');
       expect(find.text('Lamaran Terkirim'), findsOneWidget);
