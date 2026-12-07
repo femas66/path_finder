@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +27,11 @@ class _Auth extends AuthController {
 }
 
 class _Analysis extends RecommendationController {
+  Future<void> completeFrom(Future<Recommendation> result) async {
+    state = const AsyncLoading();
+    state = AsyncData(await result);
+  }
+
   _Analysis(this.result);
   final Recommendation? result;
 
@@ -161,6 +168,10 @@ void main() {
           builder: (_, _) => const DashboardPage(),
         ),
         GoRoute(
+          path: AppRoutePaths.recommendation,
+          builder: (_, _) => const Scaffold(body: Text('Hasil analisis')),
+        ),
+        GoRoute(
           path: AppRoutePaths.studentProfile,
           builder: (_, _) => const StudentProfilePage(),
         ),
@@ -193,6 +204,28 @@ void main() {
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'dashboard offers one completion notification with results action',
+    (tester) async {
+      await open(tester);
+      final context = tester.element(find.byType(DashboardPage));
+      final container = ProviderScope.containerOf(context, listen: false);
+      final controller = container.read(
+        recommendationControllerProvider.notifier,
+      ) as _Analysis;
+      final response = Completer<Recommendation>();
+      final pending = controller.completeFrom(response.future);
+      await tester.pump();
+      expect(find.byType(SnackBar), findsNothing);
+      response.complete(analysis('student-1', 80));
+      await pending;
+      await tester.pumpAndSettle();
+      expect(find.text('Analisis selesai.'), findsOneWidget);
+      await tap(tester, 'Lihat hasil');
+      expect(find.text('Hasil analisis'), findsOneWidget);
+    },
+  );
 
   testWidgets('home renders API summary and navigates by ID to fresh detail', (
     tester,

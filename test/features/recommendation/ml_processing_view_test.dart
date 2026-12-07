@@ -69,9 +69,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(_wrap(const MlProcessingView()));
-      await tester.pumpWidget(
-        _wrap(const MlProcessingView(isCompleted: true)),
-      );
+      await tester.pumpWidget(_wrap(const MlProcessingView(isCompleted: true)));
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Analisis selesai'), findsOneWidget);
@@ -121,18 +119,18 @@ void main() {
       await _unmount(tester);
     });
 
-    testWidgets('cancel button is shown only with onCancel and calls it', (
+    testWidgets('leave button is shown only with onLeave and calls it', (
       tester,
     ) async {
       await tester.pumpWidget(_wrap(const MlProcessingView()));
-      expect(find.text('Batalkan'), findsNothing);
+      expect(find.text('Kembali ke Beranda'), findsNothing);
 
       var cancelled = false;
       await tester.pumpWidget(
-        _wrap(MlProcessingView(onCancel: () => cancelled = true)),
+        _wrap(MlProcessingView(onLeave: () => cancelled = true)),
       );
-      await tester.ensureVisible(find.text('Batalkan'));
-      await tester.tap(find.text('Batalkan'));
+      await tester.ensureVisible(find.text('Kembali ke Beranda'));
+      await tester.tap(find.text('Kembali ke Beranda'));
       expect(cancelled, isTrue);
 
       await _unmount(tester);

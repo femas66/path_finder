@@ -90,7 +90,7 @@ class RecommendationPage extends ConsumerWidget {
 
   Widget _buildBody(BuildContext context, AsyncValue<Recommendation?> state) {
     if (state.isLoading) {
-      return const MlProcessingView(onCancel: null);
+      return const MlProcessingView();
     }
 
     if (state.hasError) {

@@ -9,15 +9,6 @@ import '../../../../core/widgets/error_view.dart';
 import '../providers/recommendation_controller.dart';
 import '../widgets/ml_processing_view.dart';
 
-/// Halaman layar penuh yang tampil selama backend menganalisis narasi user.
-///
-/// Halaman ini memicu `POST /recommendations` sekali saat dibuka, lalu:
-/// - menampilkan [MlProcessingView] selama request berjalan,
-/// - pindah ke halaman hasil setelah response diterima,
-/// - menampilkan pesan error + tombol "Coba Lagi" bila gagal (tidak pernah
-///   menunggu tanpa batas seperti versi animasi sebelumnya).
-///
-/// Tombol Back dan tombol "Batalkan" sama-sama meminta konfirmasi lebih dulu.
 class RecommendationProcessingPage extends ConsumerStatefulWidget {
   const RecommendationProcessingPage({super.key, required this.consentAt});
 
@@ -30,6 +21,8 @@ class RecommendationProcessingPage extends ConsumerStatefulWidget {
 
 class _RecommendationProcessingPageState
     extends ConsumerState<RecommendationProcessingPage> {
+  bool _leaving = false;
+
   @override
   void initState() {
     super.initState();
@@ -53,43 +46,15 @@ class _RecommendationProcessingPageState
       return;
     }
 
-    if (!mounted) return;
+    if (!mounted || _leaving || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     context.go(AppRoutePaths.recommendation);
   }
 
-  Future<void> _confirmCancel() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Batalkan analisis?'),
-        content: const Text(
-          'Hasil tidak akan ditampilkan. Permintaan yang sudah dikirim mungkin masih diproses server.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Lanjut Menunggu'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFDC2626),
-            ),
-            child: const Text('Ya, Batalkan'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || !mounted) return;
-
-    ref.read(recommendationControllerProvider.notifier).reset();
-
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(AppRoutePaths.story);
-    }
+  void _leave() {
+    _leaving = true;
+    context.go(AppRoutePaths.dashboard);
   }
 
   @override
@@ -108,9 +73,9 @@ class _RecommendationProcessingPageState
     final hasError = state.hasError;
 
     return PopScope(
-      canPop: isCompleted || hasError,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmCancel();
+        if (!didPop) _leave();
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFF8FAFC),
@@ -124,7 +89,7 @@ class _RecommendationProcessingPageState
   }
 
   Widget _buildProcessing(bool isCompleted) {
-    return MlProcessingView(isCompleted: isCompleted, onCancel: _confirmCancel);
+    return MlProcessingView(isCompleted: isCompleted, onLeave: _leave);
   }
 
   Widget _buildError(Object error) {
@@ -144,6 +109,10 @@ class _RecommendationProcessingPageState
             TextButton(
               onPressed: () => context.go(AppRoutePaths.story),
               child: const Text('Ubah cerita'),
+            ),
+            TextButton(
+              onPressed: _leave,
+              child: const Text('Kembali ke Beranda'),
             ),
           ],
         ),

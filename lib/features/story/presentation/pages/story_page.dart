@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../recommendation/presentation/providers/recommendation_controller.dart';
 import '../../../../app/router.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../providers/story_controller.dart';
@@ -39,7 +41,8 @@ class _StoryPageState extends ConsumerState<StoryPage> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) {
+    if (ref.read(recommendationControllerProvider).isLoading ||
+        !_formKey.currentState!.validate()) {
       return;
     }
 
@@ -318,10 +321,11 @@ class _StoryPageState extends ConsumerState<StoryPage> {
   }
 
   Widget _buildSubmitButton() {
+    final analyzing = ref.watch(recommendationControllerProvider).isLoading;
     return SizedBox(
       height: 52,
       child: ElevatedButton(
-        onPressed: _isSubmitting ? null : _submit,
+        onPressed: _isSubmitting || analyzing ? null : _submit,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF2373F4),
           foregroundColor: Colors.white,
@@ -358,11 +362,15 @@ class _StoryPageState extends ConsumerState<StoryPage> {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    'Analisis Ceritaku',
-                    style: GoogleFonts.sen(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
+                  Flexible(
+                    child: Text(
+                      analyzing
+                          ? 'Analisis sedang berjalan'
+                          : 'Analisis Ceritaku',
+                      style: GoogleFonts.sen(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),

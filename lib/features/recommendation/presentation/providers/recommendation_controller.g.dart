@@ -49,7 +49,7 @@ final class RecommendationControllerProvider
 }
 
 String _$recommendationControllerHash() =>
-    r'95fdc2e1dff7f9dfbbac1a1e67bb575bd554cf6e';
+    r'2e9bebb58a9cdedab65ec3a080c99c79be2e6f01';
 
 /// Mengelola satu siklus analisis rekomendasi.
 ///

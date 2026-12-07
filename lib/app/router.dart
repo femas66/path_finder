@@ -8,6 +8,7 @@ import '../features/company/presentation/pages/company_notifications_page.dart';
 import '../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../features/dashboard/presentation/pages/job_detail_page.dart';
 import '../features/dashboard/presentation/pages/student_profile_page.dart';
+import '../features/dashboard/presentation/pages/student_notifications_page.dart';
 import '../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../features/recommendation/presentation/pages/recommendation_page.dart';
 import '../features/recommendation/presentation/pages/recommendation_processing_page.dart';
@@ -25,6 +26,7 @@ abstract class AppRoutePaths {
   static const String companyNotifications = '$companyDashboard/notifications';
   static const String jobDetail = '/job-detail';
   static String job(String id) => '$jobDetail/${Uri.encodeComponent(id)}';
+  static const String studentNotifications = '$dashboard/notifications';
   static const String studentProfile = '$dashboard/profile';
   static const String story = '/story';
   static const String recommendation = '/recommendation';
@@ -72,6 +74,10 @@ final GoRouter appRouter = GoRouter(
       path: '${AppRoutePaths.jobDetail}/:id',
       builder: (context, state) =>
           JobDetailPage(jobId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: AppRoutePaths.studentNotifications,
+      builder: (context, state) => const StudentNotificationsPage(),
     ),
     GoRoute(
       path: AppRoutePaths.studentProfile,
