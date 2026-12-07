@@ -27,12 +27,12 @@ class FakeAuthRepository implements AuthRepository {
     }
 
     _currentSession = const AuthSession(
-      token: 'jwt_mock_token_admin',
+      token: 'jwt_mock_token_student',
       user: AuthUser(
         id: '5b579866-61c9-4c21-a38d-14b6f5f4ff24',
-        name: 'Administrator PathFinder',
-        email: 'admin@pathfinder.com',
-        role: 'admin',
+        name: 'Mahasiswa PathFinder',
+        email: 'student@example.com',
+        role: 'mahasiswa',
       ),
     );
     return _currentSession!;
@@ -122,9 +122,7 @@ void main() {
     setUp(() {
       fakeRepository = FakeAuthRepository();
       container = ProviderContainer(
-        overrides: [
-          authRepositoryProvider.overrideWithValue(fakeRepository),
-        ],
+        overrides: [authRepositoryProvider.overrideWithValue(fakeRepository)],
       );
     });
 
@@ -137,45 +135,50 @@ void main() {
       expect(session, isNull);
     });
 
-    test('login success updates state with AuthSession and saved token', () async {
-      final notifier = container.read(authControllerProvider.notifier);
-      final session = await notifier.login(
-        email: 'admin@pathfinder.com',
-        password: 'password123',
-      );
+    test(
+      'login success updates state with AuthSession and saved token',
+      () async {
+        final notifier = container.read(authControllerProvider.notifier);
+        final session = await notifier.login(
+          email: 'student@example.com',
+          password: 'password123',
+        );
 
-      expect(session, isNotNull);
-      expect(session!.token, equals('jwt_mock_token_admin'));
-      expect(session.user.name, equals('Administrator PathFinder'));
+        expect(session, isNotNull);
+        expect(session!.token, equals('jwt_mock_token_student'));
+        expect(session.user.name, equals('Mahasiswa PathFinder'));
 
-      final currentState = container.read(authControllerProvider);
-      expect(currentState.value?.token, equals('jwt_mock_token_admin'));
-    });
+        final currentState = container.read(authControllerProvider);
+        expect(currentState.value?.token, equals('jwt_mock_token_student'));
+      },
+    );
 
-    test('login failure throws UnauthorizedException and updates state to error',
-        () async {
-      fakeRepository.shouldFail = true;
-      final notifier = container.read(authControllerProvider.notifier);
+    test(
+      'login failure throws UnauthorizedException and updates state to error',
+      () async {
+        fakeRepository.shouldFail = true;
+        final notifier = container.read(authControllerProvider.notifier);
 
-      expect(
-        () => notifier.login(
-          email: 'admin@pathfinder.com',
-          password: 'wrongpassword',
-        ),
-        throwsA(
-          isA<UnauthorizedException>().having(
-            (e) => e.message,
-            'message',
-            equals('email atau password salah'),
+        expect(
+          () => notifier.login(
+            email: 'student@example.com',
+            password: 'wrongpassword',
           ),
-        ),
-      );
-    });
+          throwsA(
+            isA<UnauthorizedException>().having(
+              (e) => e.message,
+              'message',
+              equals('email atau password salah'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('logout clears session and resets state', () async {
       final notifier = container.read(authControllerProvider.notifier);
       await notifier.login(
-        email: 'admin@pathfinder.com',
+        email: 'student@example.com',
         password: 'password123',
       );
 
@@ -185,17 +188,23 @@ void main() {
       expect(container.read(authControllerProvider).value, isNull);
     });
 
-    test('login with async gap succeeds and provider is not disposed', () async {
-      fakeRepository.delay = const Duration(milliseconds: 30);
-      final notifier = container.read(authControllerProvider.notifier);
+    test(
+      'login with async gap succeeds and provider is not disposed',
+      () async {
+        fakeRepository.delay = const Duration(milliseconds: 30);
+        final notifier = container.read(authControllerProvider.notifier);
 
-      final session = await notifier.login(
-        email: 'admin@pathfinder.com',
-        password: 'password123',
-      );
+        final session = await notifier.login(
+          email: 'student@example.com',
+          password: 'password123',
+        );
 
-      expect(session, isNotNull);
-      expect(container.read(authControllerProvider).value?.token, equals('jwt_mock_token_admin'));
-    });
+        expect(session, isNotNull);
+        expect(
+          container.read(authControllerProvider).value?.token,
+          equals('jwt_mock_token_student'),
+        );
+      },
+    );
   });
 }

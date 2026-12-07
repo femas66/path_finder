@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_finder/features/auth/data/auth_local_source.dart';
 import 'package:path_finder/features/auth/data/auth_remote_source.dart';
 import 'package:path_finder/features/auth/data/auth_repository_impl.dart';
+import 'package:path_finder/features/auth/data/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -23,9 +24,9 @@ void main() {
           "cv": "https://example.com/cv.pdf",
           "portfolio_url": "https://portfolio.com",
           "created_at": "2026-11-12T10:00:00Z",
-          "updated_at": "2026-11-12T10:00:00Z"
-        }
-      }
+          "updated_at": "2026-11-12T10:00:00Z",
+        },
+      },
     };
 
     late AuthLocalSource localSource;
@@ -105,94 +106,175 @@ void main() {
       expect(await repository.getCurrentSession(), isNull);
     });
 
-    test('validateCurrentSession returns AuthUser when token is valid', () async {
-      final dio = Dio();
-      dio.interceptors.add(
-        InterceptorsWrapper(
-          onRequest: (options, handler) {
-            return handler.resolve(
-              Response(
-                requestOptions: options,
-                statusCode: 200,
-                data: {
-                  "success": true,
-                  "message": "Berhasil mengambil data pengguna",
-                  "data": {
-                    "id": "e4b6c891-1234-4567-89ab-cdef01234567",
-                    "nim": "2201010001",
-                    "name": "Budi Santoso",
-                    "email": "budi@kampus.ac.id",
-                    "role": "mahasiswa",
-                    "location": "Semarang, Jawa Tengah"
-                  }
-                },
-              ),
-            );
-          },
-        ),
-      );
+    for (final role in ['admin', 'unknown', '']) {
+      test('stored $role session is cleared without a request', () async {
+        await localSource.saveSession(
+          token: 'old-token',
+          user: UserModel(
+            id: '1',
+            name: 'Test',
+            email: 'test@example.com',
+            role: role,
+          ),
+        );
+        final dio = Dio();
+        var requested = false;
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              requested = true;
+              handler.reject(DioException(requestOptions: options));
+            },
+          ),
+        );
+        final repo = AuthRepositoryImpl(
+          remoteSource: AuthRemoteSource(dio),
+          localSource: localSource,
+        );
+        expect(await repo.validateCurrentSession(), isNull);
+        expect(requested, isFalse);
+        expect(await localSource.getToken(), isNull);
+        expect(await localSource.getUser(), isNull);
+      });
+    }
 
-      final repo = AuthRepositoryImpl(
-        remoteSource: AuthRemoteSource(dio),
-        localSource: localSource,
-      );
-
-      // Save token first
-      await localSource.saveToken('valid_user_token');
-
-      final user = await repo.validateCurrentSession();
-
-      expect(user, isNotNull);
-      expect(user!.name, equals('Budi Santoso'));
-      expect(user.nim, equals('2201010001'));
-      expect(user.isMahasiswa, isTrue);
-
-      // Verify cached user was updated
-      final cached = await localSource.getUser();
-      expect(cached!.name, equals('Budi Santoso'));
-    });
-
-    test('validateCurrentSession clears session and returns null when token 401', () async {
-      final dio = Dio();
-      dio.interceptors.add(
-        InterceptorsWrapper(
-          onRequest: (options, handler) {
-            return handler.reject(
-              DioException(
-                requestOptions: options,
-                type: DioExceptionType.badResponse,
-                response: Response(
+    test(
+      'clears a previously allowed session if backend now returns admin',
+      () async {
+        await localSource.saveSession(
+          token: 'old-token',
+          user: UserModel.fromJson({'role': 'mahasiswa'}),
+        );
+        final dio = Dio();
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              expect(options.headers['Authorization'], 'Bearer old-token');
+              handler.resolve(
+                Response(
                   requestOptions: options,
-                  statusCode: 401,
                   data: {
-                    "success": false,
-                    "message": "Missing or malformed JWT",
-                    "errors": "Missing or malformed JWT"
+                    'success': true,
+                    'data': {'role': 'admin'},
                   },
                 ),
-              ),
-            );
-          },
-        ),
-      );
+              );
+            },
+          ),
+        );
+        final repo = AuthRepositoryImpl(
+          remoteSource: AuthRemoteSource(dio),
+          localSource: localSource,
+        );
+        expect(await repo.validateCurrentSession(), isNull);
+        expect(await localSource.getToken(), isNull);
+        expect(await localSource.getUser(), isNull);
+      },
+    );
 
-      final repo = AuthRepositoryImpl(
-        remoteSource: AuthRemoteSource(dio),
-        localSource: localSource,
-      );
+    test(
+      'validateCurrentSession returns AuthUser when token is valid',
+      () async {
+        final dio = Dio();
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    "success": true,
+                    "message": "Berhasil mengambil data pengguna",
+                    "data": {
+                      "id": "e4b6c891-1234-4567-89ab-cdef01234567",
+                      "nim": "2201010001",
+                      "name": "Budi Santoso",
+                      "email": "budi@kampus.ac.id",
+                      "role": "mahasiswa",
+                      "location": "Semarang, Jawa Tengah",
+                    },
+                  },
+                ),
+              );
+            },
+          ),
+        );
 
-      await localSource.saveToken('expired_token');
+        final repo = AuthRepositoryImpl(
+          remoteSource: AuthRemoteSource(dio),
+          localSource: localSource,
+        );
 
-      final user = await repo.validateCurrentSession();
+        // Save token first
+        await localSource.saveSession(
+          token: 'valid_user_token',
+          user: UserModel.fromJson({'role': 'mahasiswa'}),
+        );
 
-      expect(user, isNull);
-      expect(await localSource.getToken(), isNull);
-    });
+        final user = await repo.validateCurrentSession();
 
-    test('validateCurrentSession returns null immediately when no token exists', () async {
-      final user = await repository.validateCurrentSession();
-      expect(user, isNull);
-    });
+        expect(user, isNotNull);
+        expect(user!.name, equals('Budi Santoso'));
+        expect(user.nim, equals('2201010001'));
+        expect(user.isMahasiswa, isTrue);
+
+        // Verify cached user was updated
+        final cached = await localSource.getUser();
+        expect(cached!.name, equals('Budi Santoso'));
+      },
+    );
+
+    test(
+      'validateCurrentSession clears session and returns null when token 401',
+      () async {
+        final dio = Dio();
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              return handler.reject(
+                DioException(
+                  requestOptions: options,
+                  type: DioExceptionType.badResponse,
+                  response: Response(
+                    requestOptions: options,
+                    statusCode: 401,
+                    data: {
+                      "success": false,
+                      "message": "Missing or malformed JWT",
+                      "errors": "Missing or malformed JWT",
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+
+        final repo = AuthRepositoryImpl(
+          remoteSource: AuthRemoteSource(dio),
+          localSource: localSource,
+        );
+
+        await localSource.saveSession(
+          token: 'expired_token',
+          user: UserModel.fromJson({'role': 'mahasiswa'}),
+        );
+
+        final user = await repo.validateCurrentSession();
+
+        expect(user, isNull);
+        expect(await localSource.getToken(), isNull);
+      },
+    );
+
+    test(
+      'validateCurrentSession returns null immediately when no token exists',
+      () async {
+        final user = await repository.validateCurrentSession();
+        expect(user, isNull);
+      },
+    );
   });
 
   group('AuthRepositoryImpl register (Go backend flow)', () {
@@ -223,9 +305,7 @@ void main() {
 
     late List<String> requestedPaths;
 
-    AuthRepositoryImpl buildRepository({
-      required bool loginSucceeds,
-    }) {
+    AuthRepositoryImpl buildRepository({required bool loginSucceeds}) {
       requestedPaths = <String>[];
       SharedPreferences.setMockInitialValues({});
 
@@ -279,40 +359,50 @@ void main() {
       );
     }
 
-    test('register calls /api/auth/register then logs in to build a session',
-        () async {
-      final repository = buildRepository(loginSucceeds: true);
+    test(
+      'register calls /api/auth/register then logs in to build a session',
+      () async {
+        final repository = buildRepository(loginSucceeds: true);
 
-      final session = await repository.register(
-        name: 'Budi Santoso',
-        email: 'budi@example.com',
-        password: 'PasswordAman123',
-        passwordConfirmation: 'PasswordAman123',
-      );
+        final session = await repository.register(
+          name: 'Budi Santoso',
+          email: 'budi@example.com',
+          password: 'PasswordAman123',
+          passwordConfirmation: 'PasswordAman123',
+        );
 
-      expect(requestedPaths, equals(['/api/auth/register', '/api/auth/login']));
-      expect(session, isNotNull);
-      expect(session!.token, equals('jwt_from_auto_login'));
-      expect(session.user.email, equals('budi@example.com'));
+        expect(
+          requestedPaths,
+          equals(['/api/auth/register', '/api/auth/login']),
+        );
+        expect(session, isNotNull);
+        expect(session!.token, equals('jwt_from_auto_login'));
+        expect(session.user.email, equals('budi@example.com'));
 
-      // Sesi hasil login otomatis ikut tersimpan.
-      expect(await repository.getToken(), equals('jwt_from_auto_login'));
-    });
+        // Sesi hasil login otomatis ikut tersimpan.
+        expect(await repository.getToken(), equals('jwt_from_auto_login'));
+      },
+    );
 
-    test('register returns null when the account is created but login fails',
-        () async {
-      final repository = buildRepository(loginSucceeds: false);
+    test(
+      'register returns null when the account is created but login fails',
+      () async {
+        final repository = buildRepository(loginSucceeds: false);
 
-      final session = await repository.register(
-        name: 'Budi Santoso',
-        email: 'budi@example.com',
-        password: 'PasswordAman123',
-        passwordConfirmation: 'PasswordAman123',
-      );
+        final session = await repository.register(
+          name: 'Budi Santoso',
+          email: 'budi@example.com',
+          password: 'PasswordAman123',
+          passwordConfirmation: 'PasswordAman123',
+        );
 
-      expect(requestedPaths, equals(['/api/auth/register', '/api/auth/login']));
-      expect(session, isNull);
-      expect(await repository.getToken(), isNull);
-    });
+        expect(
+          requestedPaths,
+          equals(['/api/auth/register', '/api/auth/login']),
+        );
+        expect(session, isNull);
+        expect(await repository.getToken(), isNull);
+      },
+    );
   });
 }

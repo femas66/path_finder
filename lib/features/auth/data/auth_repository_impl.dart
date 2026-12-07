@@ -2,6 +2,7 @@ import 'package:path_finder/core/errors/app_exception.dart';
 import 'package:path_finder/features/auth/domain/auth_repository.dart';
 import 'package:path_finder/features/auth/domain/entities/auth_session.dart';
 import 'package:path_finder/features/auth/domain/entities/auth_user.dart';
+
 import 'auth_local_source.dart';
 import 'auth_remote_source.dart';
 import 'models/login_request.dart';
@@ -12,10 +13,7 @@ import 'models/reset_password_request.dart';
 import 'models/user_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
-  AuthRepositoryImpl({
-    required this.remoteSource,
-    required this.localSource,
-  });
+  AuthRepositoryImpl({required this.remoteSource, required this.localSource});
 
   final AuthRemoteSource remoteSource;
   final AuthLocalSource localSource;
@@ -34,14 +32,23 @@ class AuthRepositoryImpl implements AuthRepository {
 
     final response = await remoteSource.login(request);
     final data = response.data!;
+    final session = data.toEntity();
+    if (!session.user.canUseMobile) {
+      throw UnauthorizedException(
+        statusCode: 403,
+        message: session.user.isAdmin
+            ? 'Akun admin tidak dapat masuk melalui aplikasi. Silakan masuk melalui website PathFinder.'
+            : 'Peran akun ini tidak didukung di aplikasi PathFinder.',
+      );
+    }
+    if (session.token.trim().isEmpty) {
+      throw const UnauthorizedException();
+    }
 
-    await localSource.saveSession(
-      token: data.token,
-      user: data.user,
-    );
+    await localSource.saveSession(token: data.token, user: data.user);
     await localSource.setRememberMe(rememberMe);
 
-    return data.toEntity();
+    return session;
   }
 
   @override
@@ -77,7 +84,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<String?> getToken() async {
-    return localSource.getToken();
+    return (await getCurrentSession())?.token;
   }
 
   @override
@@ -101,34 +108,38 @@ class AuthRepositoryImpl implements AuthRepository {
     final token = await localSource.getToken();
     final userModel = await localSource.getUser();
 
-    if (token == null || token.isEmpty || userModel == null) {
+    final user = userModel?.toEntity();
+    if (token == null ||
+        token.trim().isEmpty ||
+        user == null ||
+        !user.canUseMobile) {
+      if (token != null || userModel != null) await localSource.clearSession();
       return null;
     }
 
-    return AuthSession(
-      token: token,
-      user: userModel.toEntity(),
-    );
+    return AuthSession(token: token, user: user);
   }
 
   @override
   Future<AuthUser?> validateCurrentSession() async {
-    final token = await localSource.getToken();
-    if (token == null || token.isEmpty) {
-      await localSource.clearSession();
-      return null;
-    }
+    final session = await getCurrentSession();
+    if (session == null) return null;
 
     try {
-      final userModel = await remoteSource.getCurrentUser(token: token);
+      final userModel = await remoteSource.getCurrentUser(token: session.token);
+      final user = userModel.toEntity();
+      if (!user.canUseMobile) {
+        await localSource.clearSession();
+        return null;
+      }
       await localSource.saveUser(userModel);
-      return userModel.toEntity();
+      return user;
     } on UnauthorizedException {
       await localSource.clearSession();
       return null;
-    } catch (_) {
-      final cachedUser = await localSource.getUser();
-      return cachedUser?.toEntity();
+    } on AppException {
+      // Keep the stored session for the next launch, but don't use it unverified.
+      return null;
     }
   }
 

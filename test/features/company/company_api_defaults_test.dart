@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path_finder/core/network/network_providers.dart';
+import 'package:path_finder/features/auth/presentation/providers/authenticated_client.dart';
 import 'package:path_finder/features/company/data/applicants_repository.dart';
 import 'package:path_finder/features/company/data/company_jobs_repository.dart';
 import 'package:path_finder/features/company/presentation/providers/applicants_provider.dart';

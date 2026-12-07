@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_finder/app/router.dart';
-import 'package:path_finder/core/network/network_providers.dart';
+import 'package:path_finder/features/auth/presentation/providers/authenticated_client.dart';
 import 'package:path_finder/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:path_finder/features/dashboard/presentation/pages/job_detail_page.dart';
 import 'package:path_finder/features/dashboard/presentation/pages/student_profile_page.dart';

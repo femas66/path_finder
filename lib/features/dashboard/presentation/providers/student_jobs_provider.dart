@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../../core/network/network_providers.dart';
+import '../../../auth/presentation/providers/authenticated_client.dart';
 import '../../data/student_jobs_repository.dart';
 
 part 'student_jobs_provider.g.dart';

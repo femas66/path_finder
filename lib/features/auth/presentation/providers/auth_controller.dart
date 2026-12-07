@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path_finder/features/auth/domain/entities/auth_session.dart';
+
 import 'auth_providers.dart';
 
 part 'auth_controller.g.dart';
@@ -10,6 +12,7 @@ class AuthController extends _$AuthController {
   @override
   FutureOr<AuthSession?> build() async {
     final repository = ref.watch(authRepositoryProvider);
+    if (await repository.validateCurrentSession() == null) return null;
     return repository.getCurrentSession();
   }
 
@@ -18,6 +21,10 @@ class AuthController extends _$AuthController {
     required String password,
     bool rememberMe = false,
   }) async {
+    if (state.isLoading) {
+      await future.then<void>((_) {}, onError: (Object _) {});
+    }
+    if (!ref.mounted) return null;
     state = const AsyncLoading();
     final repository = ref.read(authRepositoryProvider);
 
@@ -50,6 +57,10 @@ class AuthController extends _$AuthController {
     required String password,
     required String passwordConfirmation,
   }) async {
+    if (state.isLoading) {
+      await future.then<void>((_) {}, onError: (Object _) {});
+    }
+    if (!ref.mounted) return null;
     state = const AsyncLoading();
     final repository = ref.read(authRepositoryProvider);
 
@@ -74,6 +85,10 @@ class AuthController extends _$AuthController {
   }
 
   Future<void> logout() async {
+    if (state.isLoading) {
+      await future.then<void>((_) {}, onError: (Object _) {});
+    }
+    if (!ref.mounted) return;
     state = const AsyncLoading();
     final repository = ref.read(authRepositoryProvider);
     final result = await AsyncValue.guard(() async {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../core/notifications/notification_providers.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -16,14 +17,17 @@ class _AppState extends ConsumerState<App> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(fcmServiceProvider).initialize(
-        onNotificationTapped: (payload) {
-          final route = payload.data['route']?.toString();
-          if (route != null && route.isNotEmpty) {
-            appRouter.push(route);
-          }
-        },
-      );
+      if (!mounted) return;
+      ref
+          .read(fcmServiceProvider)
+          .initialize(
+            onNotificationTapped: (payload) {
+              final route = payload.data['route']?.toString();
+              if (mounted && route != null && route.isNotEmpty) {
+                ref.read(appRouterProvider).push(route);
+              }
+            },
+          );
     });
   }
 
@@ -35,7 +39,7 @@ class _AppState extends ConsumerState<App> {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
-      routerConfig: appRouter,
+      routerConfig: ref.watch(appRouterProvider),
     );
   }
 }

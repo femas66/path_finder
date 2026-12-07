@@ -1,197 +1,109 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:path_finder/app/router.dart';
-import 'package:path_finder/features/auth/presentation/pages/login_page.dart';
-import 'package:path_finder/features/auth/presentation/widgets/login_form.dart';
+import 'package:path_finder/features/auth/data/auth_local_source.dart';
+import 'package:path_finder/features/auth/data/auth_remote_source.dart';
+import 'package:path_finder/features/auth/data/auth_repository_impl.dart';
+import 'package:path_finder/features/auth/presentation/providers/auth_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-  });
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('LoginPage & LoginForm Tests', () {
-    testWidgets('renders login form and demo account selector chips', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(home: LoginPage()),
+  for (final (String? role, String? message, String expected) in [
+    ('mitra', null, AppRoutePaths.companyDashboard),
+    ('mahasiswa', null, AppRoutePaths.dashboard),
+    (
+      'admin',
+      'Akun admin tidak dapat masuk melalui aplikasi. Silakan masuk melalui website PathFinder.',
+      AppRoutePaths.login,
+    ),
+    (
+      'unknown',
+      'Peran akun ini tidak didukung di aplikasi PathFinder.',
+      AppRoutePaths.login,
+    ),
+    (null, 'email atau password salah', AppRoutePaths.login),
+  ]) {
+    testWidgets('login response ($role) lands on $expected', (tester) async {
+      final dio = Dio();
+      final local = AuthLocalSource();
+      final requests = <Object?>[];
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            requests.add(options.data);
+            final response = Response(
+              requestOptions: options,
+              statusCode: role == null ? 401 : 200,
+              data: role == null
+                  ? {'message': message}
+                  : {
+                      'success': true,
+                      'data': {
+                        'token': 'backend-token',
+                        'user': {
+                          'id': 'u1',
+                          'name': 'Test',
+                          'email': 'mitra@gmail.com',
+                          'role': role,
+                        },
+                      },
+                    },
+            );
+            if (role == null) {
+              handler.reject(
+                DioException(
+                  requestOptions: options,
+                  response: response,
+                  type: DioExceptionType.badResponse,
+                ),
+              );
+            } else {
+              handler.resolve(response);
+            }
+          },
         ),
       );
-
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(
+            AuthRepositoryImpl(
+              remoteSource: AuthRemoteSource(dio),
+              localSource: local,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final router = container.read(appRouterProvider);
+      router.go(AppRoutePaths.login);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Cepat Akun Demo:'), findsNothing);
       expect(find.text('Log In'), findsOneWidget);
-      expect(find.text('Pilih Cepat Akun Demo:'), findsOneWidget);
-      expect(find.text('Role Mitra'), findsOneWidget);
-      expect(find.text('Mahasiswa'), findsOneWidget);
-      expect(find.text('Email'), findsOneWidget);
-      expect(find.text('MASUK'), findsOneWidget);
-    });
-
-    testWidgets('tapping Role Mitra chip autofills mitra credentials', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: Scaffold(body: SingleChildScrollView(child: LoginForm())),
-          ),
-        ),
-      );
-
-      // Tap Role Mitra demo chip
-      final mitraChip = find.text('Role Mitra');
-      expect(mitraChip, findsOneWidget);
-      await tester.tap(mitraChip);
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('mitra@gmail.com'),
-        findsNWidgets(2),
-      ); // in chip & in textfield
-      expect(find.text('mitra123'), findsOneWidget);
-    });
-
-    testWidgets('tapping Mahasiswa chip autofills student credentials', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: Scaffold(body: SingleChildScrollView(child: LoginForm())),
-          ),
-        ),
-      );
-
-      // Tap Mahasiswa demo chip
-      final mhsChip = find.text('Mahasiswa');
-      expect(mhsChip, findsOneWidget);
-      await tester.tap(mhsChip);
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('mahasiswa@gmail.com'),
-        findsNWidgets(2),
-      ); // in chip & in textfield
-      expect(find.text('password123'), findsOneWidget);
-    });
-
-    testWidgets('mitra with invalid password shows error SnackBar', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: Scaffold(body: SingleChildScrollView(child: LoginForm())),
-          ),
-        ),
-      );
-
-      // Enter mitra email with wrong password
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'testing@gmail.com'),
+        find.byType(TextFormField).first,
         'mitra@gmail.com',
       );
-      await tester.enterText(find.byType(TextFormField).at(1), 'wrongpassword');
-
-      final masukBtn = find.text('MASUK');
-      await tester.tap(masukBtn);
+      final password = role == null ? 'mitra123' : 'backend-password';
+      await tester.enterText(find.byType(TextFormField).at(1), password);
+      final submit = find.text('MASUK');
+      await tester.ensureVisible(submit);
+      await tester.tap(submit);
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Kata sandi salah. Gunakan "mitra123" untuk akun mitra.'),
-        findsOneWidget,
-      );
+      expect(requests.single, containsPair('password', password));
+      expect(router.routeInformationProvider.value.uri.path, expected);
+      if (message != null) expect(find.text(message), findsOneWidget);
+      expect(await local.getToken(), message == null ? 'backend-token' : null);
     });
-
-    testWidgets(
-      'mitra with valid credentials navigates to company dashboard route',
-      (tester) async {
-        final router = GoRouter(
-          initialLocation: AppRoutePaths.login,
-          routes: [
-            GoRoute(
-              path: AppRoutePaths.login,
-              builder: (context, state) => const LoginPage(),
-            ),
-            GoRoute(
-              path: AppRoutePaths.companyDashboard,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Company Dashboard Screen')),
-            ),
-            GoRoute(
-              path: AppRoutePaths.dashboard,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Student Dashboard Screen')),
-            ),
-          ],
-        );
-
-        await tester.pumpWidget(
-          ProviderScope(
-            child: MaterialApp.router(routerConfig: router),
-          ),
-        );
-
-        // Tap Role Mitra demo chip
-        await tester.tap(find.text('Role Mitra'));
-        await tester.pumpAndSettle();
-
-        // Ensure MASUK button is visible in scrollview then tap
-        final masukBtn = find.text('MASUK');
-        await tester.ensureVisible(masukBtn);
-        await tester.tap(masukBtn);
-        await tester.pump(const Duration(milliseconds: 350));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Company Dashboard Screen'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'mahasiswa with valid credentials navigates to student dashboard route',
-      (tester) async {
-        final router = GoRouter(
-          initialLocation: AppRoutePaths.login,
-          routes: [
-            GoRoute(
-              path: AppRoutePaths.login,
-              builder: (context, state) => const LoginPage(),
-            ),
-            GoRoute(
-              path: AppRoutePaths.companyDashboard,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Company Dashboard Screen')),
-            ),
-            GoRoute(
-              path: AppRoutePaths.dashboard,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Student Dashboard Screen')),
-            ),
-          ],
-        );
-
-        await tester.pumpWidget(
-          ProviderScope(
-            child: MaterialApp.router(routerConfig: router),
-          ),
-        );
-
-        // Tap Mahasiswa demo chip
-        await tester.tap(find.text('Mahasiswa'));
-        await tester.pumpAndSettle();
-
-        // Ensure MASUK button is visible then tap
-        final masukBtn = find.text('MASUK');
-        await tester.ensureVisible(masukBtn);
-        await tester.tap(masukBtn);
-        await tester.pump(const Duration(milliseconds: 350));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Student Dashboard Screen'), findsOneWidget);
-      },
-    );
-  });
+  }
 }

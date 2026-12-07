@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../../core/network/network_providers.dart';
+import '../../../auth/presentation/providers/authenticated_client.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../data/company_jobs_repository.dart';
 import '../../domain/company_jobs_repository.dart';

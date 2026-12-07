@@ -14,7 +14,7 @@ AuthLocalSource authLocalSource(Ref ref) {
 
 @Riverpod(keepAlive: true)
 AuthRemoteSource authRemoteSource(Ref ref) {
-  final dio = ref.watch(dioClientProvider);
+  final dio = ref.watch(plainDioClientProvider);
   return AuthRemoteSource(dio);
 }
 

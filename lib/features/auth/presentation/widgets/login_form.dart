@@ -5,8 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/errors/error_mapper.dart';
-import '../../data/models/user_model.dart';
-import '../../domain/entities/auth_session.dart';
 import '../providers/auth_controller.dart';
 import '../providers/auth_providers.dart';
 
@@ -58,13 +56,6 @@ class _LoginFormState extends ConsumerState<LoginForm> {
     super.dispose();
   }
 
-  void _setDemoAccount({required String email, required String password}) {
-    setState(() {
-      _usernameOrEmailController.text = email;
-      _passwordController.text = password;
-    });
-  }
-
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -73,72 +64,15 @@ class _LoginFormState extends ConsumerState<LoginForm> {
     final email = _usernameOrEmailController.text.trim();
     final password = _passwordController.text;
 
-    // Validasi akun mitra
-    if (email.toLowerCase() == 'mitra@gmail.com') {
-      if (password != 'mitra123') {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            backgroundColor: Color(0xFFDC2626),
-            content: Text(
-              'Kata sandi salah. Gunakan "mitra123" untuk akun mitra.',
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-    }
-
     setState(() {
       _isLoading = true;
     });
 
     try {
-      AuthSession? session;
-
-      try {
-        session = await ref
-            .read(authControllerProvider.notifier)
-            .login(email: email, password: password, rememberMe: _rememberMe);
-      } catch (loginError) {
-        // Fallback demo account untuk pengujian widget atau lingkungan offline
-        if (email.toLowerCase() == 'mitra@gmail.com' &&
-            password == 'mitra123') {
-          final localSource = ref.read(authLocalSourceProvider);
-          const demoToken =
-              'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Im1pdHJhQGdtYWlsLmNvbSIsInJvbGUiOiJtaXRyYSJ9.demo';
-          const demoUser = UserModel(
-            id: '5b579866-61c9-4c21-a38d-14b6f5f4ff24',
-            name: 'Mitra PathFinder',
-            email: 'mitra@gmail.com',
-            role: 'mitra',
-            location: 'Batam',
-          );
-          await localSource.saveSession(token: demoToken, user: demoUser);
-          await localSource.setRememberMe(_rememberMe);
-          session = AuthSession(token: demoToken, user: demoUser.toEntity());
-        } else if (email.toLowerCase() == 'mahasiswa@gmail.com' &&
-            password == 'password123') {
-          final localSource = ref.read(authLocalSourceProvider);
-          const demoToken =
-              'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJlbWFpbCI6Im1haGFzaXN3YUBnbWFpbC5jb20iLCJyb2xlIjoibWFoYXNpc3dhIn0.demo';
-          const demoUser = UserModel(
-            id: '5b579866-61c9-4c21-a38d-14b6f5f4ff24',
-            nim: '12345678',
-            name: 'Mahasiswa PathFinder',
-            email: 'mahasiswa@gmail.com',
-            role: 'mahasiswa',
-            location: 'Batam',
-          );
-          await localSource.saveSession(token: demoToken, user: demoUser);
-          await localSource.setRememberMe(_rememberMe);
-          session = AuthSession(token: demoToken, user: demoUser.toEntity());
-        } else {
-          rethrow;
-        }
-      }
-
-      if (!mounted) return;
+      final session = await ref
+          .read(authControllerProvider.notifier)
+          .login(email: email, password: password, rememberMe: _rememberMe);
+      if (!mounted || session == null) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -151,11 +85,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
       if (widget.onLoginSuccess != null) {
         widget.onLoginSuccess!();
       } else {
-        if (session != null && session.user.isMitra) {
-          context.go(AppRoutePaths.companyDashboard);
-        } else {
-          context.go(AppRoutePaths.dashboard);
-        }
+        context.go(AppRoutePaths.homeFor(session.user)!);
       }
     } catch (error, stackTrace) {
       if (!mounted) return;
@@ -187,220 +117,6 @@ class _LoginFormState extends ConsumerState<LoginForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Selector Cepat Akun Demo (Mitra & Mahasiswa)
-          Container(
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 18),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.account_circle_outlined,
-                      size: 15,
-                      color: Color(0xFF2373F4),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Pilih Cepat Akun Demo:',
-                      style: GoogleFonts.sen(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF334155),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => _setDemoAccount(
-                          email: 'mitra@gmail.com',
-                          password: 'mitra123',
-                        ),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color:
-                                _usernameOrEmailController.text ==
-                                    'mitra@gmail.com'
-                                ? const Color(0xFF2373F4)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color:
-                                  _usernameOrEmailController.text ==
-                                      'mitra@gmail.com'
-                                  ? const Color(0xFF2373F4)
-                                  : const Color(0xFFCBD5E1),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Role Mitra',
-                                style: GoogleFonts.sen(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color:
-                                      _usernameOrEmailController.text ==
-                                          'mitra@gmail.com'
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A),
-                                ),
-                              ),
-                              Text(
-                                'mitra@gmail.com',
-                                style: GoogleFonts.sen(
-                                  fontSize: 9.5,
-                                  color:
-                                      _usernameOrEmailController.text ==
-                                          'mitra@gmail.com'
-                                      ? Colors.white.withValues(alpha: 0.85)
-                                      : const Color(0xFF64748B),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => _setDemoAccount(
-                          email: 'mahasiswa@gmail.com',
-                          password: 'password123',
-                        ),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color:
-                                _usernameOrEmailController.text ==
-                                    'mahasiswa@gmail.com'
-                                ? const Color(0xFF2373F4)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color:
-                                  _usernameOrEmailController.text ==
-                                      'mahasiswa@gmail.com'
-                                  ? const Color(0xFF2373F4)
-                                  : const Color(0xFFCBD5E1),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Mahasiswa',
-                                style: GoogleFonts.sen(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color:
-                                      _usernameOrEmailController.text ==
-                                          'mahasiswa@gmail.com'
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A),
-                                ),
-                              ),
-                              Text(
-                                'mahasiswa@gmail.com',
-                                style: GoogleFonts.sen(
-                                  fontSize: 9.5,
-                                  color:
-                                      _usernameOrEmailController.text ==
-                                          'mahasiswa@gmail.com'
-                                      ? Colors.white.withValues(alpha: 0.85)
-                                      : const Color(0xFF64748B),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                InkWell(
-                  onTap: () => _setDemoAccount(
-                    email: 'admin@pathfinder.com',
-                    password: 'password123',
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color:
-                          _usernameOrEmailController.text ==
-                              'admin@pathfinder.com'
-                          ? const Color(0xFF2373F4)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color:
-                            _usernameOrEmailController.text ==
-                                'admin@pathfinder.com'
-                            ? const Color(0xFF2373F4)
-                            : const Color(0xFFCBD5E1),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Administrator',
-                          style: GoogleFonts.sen(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color:
-                                _usernameOrEmailController.text ==
-                                    'admin@pathfinder.com'
-                                ? Colors.white
-                                : const Color(0xFF0F172A),
-                          ),
-                        ),
-                        Text(
-                          'admin@pathfinder.com',
-                          style: GoogleFonts.sen(
-                            fontSize: 9.5,
-                            color:
-                                _usernameOrEmailController.text ==
-                                    'admin@pathfinder.com'
-                                ? Colors.white.withValues(alpha: 0.85)
-                                : const Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
           // Label: Username / Email
           Text(
             'Email',

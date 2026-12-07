@@ -48,7 +48,9 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
     setState(() => _isLoading = true);
 
     try {
-      final session = await ref.read(authControllerProvider.notifier).register(
+      final session = await ref
+          .read(authControllerProvider.notifier)
+          .register(
             name: _nameController.text.trim(),
             email: _emailController.text.trim(),
             password: _passwordController.text,
@@ -82,7 +84,11 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
         widget.onRegisterSuccess!();
       } else {
         // Langsung lanjut mengisi cerita diri setelah register.
-        context.go(AppRoutePaths.story);
+        context.go(
+          session.user.isMahasiswa
+              ? AppRoutePaths.story
+              : AppRoutePaths.homeFor(session.user)!,
+        );
       }
     } catch (error, stackTrace) {
       if (!mounted) return;
@@ -105,10 +111,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
     }
   }
 
-  InputDecoration _decoration({
-    required String hintText,
-    Widget? suffixIcon,
-  }) {
+  InputDecoration _decoration({required String hintText, Widget? suffixIcon}) {
     OutlineInputBorder border(Color color, [double width = 1]) {
       return OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
@@ -118,10 +121,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
 
     return InputDecoration(
       hintText: hintText,
-      hintStyle: const TextStyle(
-        fontSize: 14,
-        color: Color(0xFFA0A5BA),
-      ),
+      hintStyle: const TextStyle(fontSize: 14, color: Color(0xFFA0A5BA)),
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: const Color(0xFFF0F5FA),

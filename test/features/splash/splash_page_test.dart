@@ -1,278 +1,92 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:path_finder/app/router.dart';
-import 'package:path_finder/features/auth/domain/auth_repository.dart';
 import 'package:path_finder/features/auth/domain/entities/auth_session.dart';
 import 'package:path_finder/features/auth/domain/entities/auth_user.dart';
-import 'package:path_finder/features/splash/presentation/pages/splash_page.dart';
+import 'package:path_finder/features/auth/presentation/providers/auth_controller.dart';
+import 'package:path_finder/features/company/presentation/pages/company_dashboard_page.dart';
+import 'package:path_finder/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:path_finder/features/story/presentation/pages/story_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class MockAuthRepository implements AuthRepository {
-  MockAuthRepository({this.userToReturn});
-
-  AuthUser? userToReturn;
+class _RestoringAuth extends AuthController {
+  final restored = Completer<AuthSession?>();
 
   @override
-  Future<AuthUser?> validateCurrentSession() async {
-    return userToReturn;
-  }
+  Future<AuthSession?> build() => restored.future;
 
   @override
-  Future<void> clearSession() async {
-    userToReturn = null;
-  }
-
-  @override
-  Future<AuthSession?> getCurrentSession() async => null;
-
-  @override
-  Future<String?> getToken() async => userToReturn != null ? 'mock_token' : null;
-
-  @override
-  Future<AuthUser?> getUser() async => userToReturn;
-
-  @override
-  Future<AuthSession> login({
-    required String email,
-    required String password,
-    bool rememberMe = false,
-  }) async =>
-      throw UnimplementedError();
-
-  @override
-  Future<AuthSession?> register({
-    required String name,
-    required String email,
-    required String password,
-    required String passwordConfirmation,
-  }) async =>
-      throw UnimplementedError();
-
-  @override
-  Future<void> saveToken(String token) async {}
-
-  @override
-  Future<void> saveUser(AuthUser user) async {}
-
-  @override
-  Future<void> forgotPassword(String email) async {}
-
-  @override
-  Future<bool> verifyResetCode({
-    required String email,
-    required String code,
-  }) async => true;
-
-  @override
-  Future<void> resetPassword({
-    required String email,
-    required String code,
-    required String password,
-    required String confirmPassword,
-  }) async {}
+  Future<void> logout() async => state = const AsyncData(null);
 }
 
+AuthSession _session(String role) => AuthSession(
+  token: 'test-session',
+  user: AuthUser(id: '1', name: 'Test', email: 'test@example.com', role: role),
+);
+
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-  });
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('SplashPage Session Validation & Redirection Tests', () {
-    testWidgets(
-      'redirects to /dashboard when token is valid and user role is mahasiswa',
-      (tester) async {
-        final mockRepo = MockAuthRepository(
-          userToReturn: const AuthUser(
-            id: 'e4b6c891-1234-4567-89ab-cdef01234567',
-            name: 'Budi Santoso',
-            email: 'budi@kampus.ac.id',
-            role: 'mahasiswa',
-            nim: '2201010001',
-          ),
-        );
+  for (final (role, link, expected) in [
+    (null, AppRoutePaths.companyNotifications, AppRoutePaths.login),
+    (null, '/company-dashboard/notifications/', AppRoutePaths.login),
+    ('admin', AppRoutePaths.story, AppRoutePaths.login),
+    ('mahasiswa', AppRoutePaths.companyNotifications, AppRoutePaths.dashboard),
+    ('mahasiswa', AppRoutePaths.jobDetail, AppRoutePaths.dashboard),
+    (null, AppRoutePaths.job('test-id'), AppRoutePaths.login),
+    (
+      'mitra',
+      AppRoutePaths.studentNotifications,
+      AppRoutePaths.companyDashboard,
+    ),
+    (null, AppRoutePaths.studentProfile, AppRoutePaths.login),
+    (
+      'mitra',
+      AppRoutePaths.recommendationProcessing,
+      AppRoutePaths.companyDashboard,
+    ),
+    ('mahasiswa', AppRoutePaths.splash, AppRoutePaths.dashboard),
+    ('mitra', AppRoutePaths.splash, AppRoutePaths.companyDashboard),
+    (null, AppRoutePaths.splash, AppRoutePaths.onboarding),
+  ]) {
+    testWidgets('$link waits for restore, then $role lands on $expected', (
+      tester,
+    ) async {
+      final auth = _RestoringAuth();
+      final container = ProviderContainer(
+        overrides: [authControllerProvider.overrideWith(() => auth)],
+      );
+      addTearDown(container.dispose);
+      final router = container.read(appRouterProvider);
+      router.go(link);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(DashboardPage), findsNothing);
+      expect(find.byType(CompanyDashboardPage), findsNothing);
+      expect(find.byType(StoryPage), findsNothing);
+      expect(find.text('Log In'), findsNothing);
 
-        final router = GoRouter(
-          initialLocation: AppRoutePaths.splash,
-          routes: [
-            GoRoute(
-              path: AppRoutePaths.splash,
-              builder: (context, state) => SplashPage(
-                navigationDelay: const Duration(milliseconds: 100),
-                authRepository: mockRepo,
-              ),
-            ),
-            GoRoute(
-              path: AppRoutePaths.dashboard,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Student Dashboard Page')),
-            ),
-            GoRoute(
-              path: AppRoutePaths.companyDashboard,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Company Dashboard Page')),
-            ),
-            GoRoute(
-              path: AppRoutePaths.onboarding,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Onboarding Page')),
-            ),
-          ],
-        );
+      auth.restored.complete(role == null ? null : _session(role));
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, expected);
 
-        await tester.pumpWidget(
-          ProviderScope(
-            child: MaterialApp.router(routerConfig: router),
-          ),
-        );
-
-        expect(find.text('PathFinder'), findsOneWidget);
-
-        // Wait for splash timer
-        await tester.pump(const Duration(milliseconds: 150));
+      if (expected == AppRoutePaths.dashboard ||
+          expected == AppRoutePaths.companyDashboard) {
+        await auth.logout();
         await tester.pumpAndSettle();
-
-        expect(find.text('Student Dashboard Page'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'redirects to /company-dashboard when token is valid and user role is mitra',
-      (tester) async {
-        final mockRepo = MockAuthRepository(
-          userToReturn: const AuthUser(
-            id: 'a1b2c3d4-5678-90ab-cdef-1234567890ab',
-            name: 'PT Solusi Teknologi Nusantara',
-            email: 'mitra@tech.com',
-            role: 'mitra',
-          ),
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          AppRoutePaths.login,
         );
-
-        final router = GoRouter(
-          initialLocation: AppRoutePaths.splash,
-          routes: [
-            GoRoute(
-              path: AppRoutePaths.splash,
-              builder: (context, state) => SplashPage(
-                navigationDelay: const Duration(milliseconds: 100),
-                authRepository: mockRepo,
-              ),
-            ),
-            GoRoute(
-              path: AppRoutePaths.dashboard,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Student Dashboard Page')),
-            ),
-            GoRoute(
-              path: AppRoutePaths.companyDashboard,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Company Dashboard Page')),
-            ),
-            GoRoute(
-              path: AppRoutePaths.onboarding,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Onboarding Page')),
-            ),
-          ],
-        );
-
-        await tester.pumpWidget(
-          ProviderScope(
-            child: MaterialApp.router(routerConfig: router),
-          ),
-        );
-
-        await tester.pump(const Duration(milliseconds: 150));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Company Dashboard Page'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'redirects to /onboarding when token is expired or invalid (null user)',
-      (tester) async {
-        final mockRepo = MockAuthRepository(userToReturn: null);
-
-        final router = GoRouter(
-          initialLocation: AppRoutePaths.splash,
-          routes: [
-            GoRoute(
-              path: AppRoutePaths.splash,
-              builder: (context, state) => SplashPage(
-                navigationDelay: const Duration(milliseconds: 100),
-                authRepository: mockRepo,
-              ),
-            ),
-            GoRoute(
-              path: AppRoutePaths.dashboard,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Student Dashboard Page')),
-            ),
-            GoRoute(
-              path: AppRoutePaths.onboarding,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Onboarding Page')),
-            ),
-          ],
-        );
-
-        await tester.pumpWidget(
-          ProviderScope(
-            child: MaterialApp.router(routerConfig: router),
-          ),
-        );
-
-        await tester.pump(const Duration(milliseconds: 150));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Onboarding Page'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'tapping splash screen immediately skips timer and redirects',
-      (tester) async {
-        final mockRepo = MockAuthRepository(
-          userToReturn: const AuthUser(
-            id: 'e4b6c891-1234-4567-89ab-cdef01234567',
-            name: 'Budi Santoso',
-            email: 'budi@kampus.ac.id',
-            role: 'mahasiswa',
-          ),
-        );
-
-        final router = GoRouter(
-          initialLocation: AppRoutePaths.splash,
-          routes: [
-            GoRoute(
-              path: AppRoutePaths.splash,
-              builder: (context, state) => SplashPage(
-                navigationDelay: const Duration(seconds: 10),
-                authRepository: mockRepo,
-              ),
-            ),
-            GoRoute(
-              path: AppRoutePaths.dashboard,
-              builder: (context, state) =>
-                  const Scaffold(body: Text('Student Dashboard Page')),
-            ),
-          ],
-        );
-
-        await tester.pumpWidget(
-          ProviderScope(
-            child: MaterialApp.router(routerConfig: router),
-          ),
-        );
-
-        // Tap splash page to skip
-        await tester.tap(find.byType(GestureDetector).first);
-        await tester.pumpAndSettle();
-
-        expect(find.text('Student Dashboard Page'), findsOneWidget);
-      },
-    );
-  });
+      }
+    });
+  }
 }
