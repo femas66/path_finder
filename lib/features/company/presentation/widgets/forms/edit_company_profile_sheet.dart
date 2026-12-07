@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../../../core/errors/app_exception.dart';
 import '../../../../auth/domain/entities/auth_user.dart';
@@ -133,40 +132,6 @@ class _EditCompanyProfileSheetState extends State<EditCompanyProfileSheet> {
     }
   }
 
-  InputDecoration _inputDecoration({required String label, IconData? icon}) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: Color(0xFF475569)),
-      errorMaxLines: 4,
-      prefixIcon: icon != null
-          ? Icon(icon, size: 18, color: const Color(0xFF64748B))
-          : null,
-      filled: true,
-      fillColor: const Color(0xFFF0F5FA),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFF0F5FA)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFF0F5FA)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF2373F4), width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFDC2626)),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.5),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -187,10 +152,7 @@ class _EditCompanyProfileSheetState extends State<EditCompanyProfileSheet> {
                   children: [
                     Text(
                       'Edit Profil Perusahaan',
-                      style: GoogleFonts.sen(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 4),
                     const Text(
@@ -208,9 +170,10 @@ class _EditCompanyProfileSheetState extends State<EditCompanyProfileSheet> {
                           'website' || 'profile_picture' => TextInputType.url,
                           _ => TextInputType.text,
                         },
-                        decoration: _inputDecoration(
-                          label: field.label,
-                          icon: field.icon,
+                        decoration: InputDecoration(
+                          labelText: field.label,
+                          prefixIcon: Icon(field.icon, size: 18),
+                          alignLabelWithHint: field.key == 'description',
                         ),
                         validator: (value) {
                           final text = value?.trim() ?? '';
@@ -269,9 +232,6 @@ class _EditCompanyProfileSheetState extends State<EditCompanyProfileSheet> {
                         FilledButton(
                           key: const Key('save_company_profile_button'),
                           onPressed: _saving ? null : _submit,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF2373F4),
-                          ),
                           child: Text(
                             _saving ? 'Menyimpan…' : 'Simpan Perubahan',
                           ),

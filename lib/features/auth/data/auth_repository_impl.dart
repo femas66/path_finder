@@ -78,6 +78,37 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<void> verifyMitraInvitation(String code) =>
+      remoteSource.verifyMitraInvitation(code);
+
+  @override
+  Future<AuthSession> claimMitraInvitation({
+    required String code,
+    required String email,
+    required String password,
+    required String confirmPassword,
+  }) async {
+    final data = await remoteSource.claimMitraInvitation(
+      code: code,
+      email: email,
+      password: password,
+      confirmPassword: confirmPassword,
+    );
+    final session = data.toEntity();
+    if (!session.user.isMitra ||
+        session.user.id.trim().isEmpty ||
+        session.user.email.toLowerCase() != email.toLowerCase() ||
+        session.token.trim().isEmpty) {
+      throw const UnauthorizedException(
+        message: 'Sesi mitra dari server tidak valid.',
+      );
+    }
+    await localSource.setRememberMe(false);
+    await localSource.saveSession(token: data.token, user: data.user);
+    return session;
+  }
+
+  @override
   Future<void> saveToken(String token) async {
     await localSource.saveToken(token);
   }

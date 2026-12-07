@@ -2,14 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/recommendation.dart';
 
-const Color _primary = Color(0xFF1D4ED8);
-const Color _success = Color(0xFF047857);
-const Color _warning = Color(0xFF92400E);
-const Color _textDark = Color(0xFF0F172A);
-const Color _textMuted = Color(0xFF475569);
-const Color _border = Color(0xFFE2E8F0);
-const Color _surface = Colors.white;
-
 /// Kartu satu lowongan hasil rekomendasi.
 ///
 /// Susunan informasi mengikuti urutan yang dibaca pengguna: badge persentase
@@ -26,12 +18,13 @@ class RecommendationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final card = Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: _surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _border),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,42 +32,46 @@ class RecommendationCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _buildIdentity()),
+              Expanded(child: _buildIdentity(colors)),
               const SizedBox(width: 12),
               _ScoreBadge(score: item.matchingScore),
             ],
           ),
           if (item.matchedSkills.isNotEmpty)
             ..._buildSkillSection(
+              colors: colors,
               title: null,
               skills: item.matchedSkills,
-              background: _success.withValues(alpha: 0.1),
-              foreground: _success,
+              background: colors.tertiaryContainer,
+              foreground: colors.onTertiaryContainer,
               icon: Icons.check_rounded,
             ),
           if (item.missingSkills.isNotEmpty)
             ..._buildSkillSection(
+              colors: colors,
               title: 'Perlu dipelajari',
               skills: item.missingSkills,
-              background: const Color(0xFFF1F5F9),
-              foreground: _textMuted,
+              background: colors.surfaceContainer,
+              foreground: colors.onSurfaceVariant,
             ),
           if (item.readinessScore != null) ...[
             const SizedBox(height: 16),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.trending_up_rounded,
                   size: 15,
-                  color: _textMuted,
+                  color: colors.onSurfaceVariant,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  'Kesiapan kerja ${item.readinessScore}%',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _textMuted,
+                Flexible(
+                  child: Text(
+                    'Kesiapan kerja ${item.readinessScore}%',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -97,7 +94,7 @@ class RecommendationCard extends StatelessWidget {
   }
 
   /// Nama posisi, divisi, perusahaan, dan lokasi.
-  Widget _buildIdentity() {
+  Widget _buildIdentity(ColorScheme colors) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -107,15 +104,15 @@ class RecommendationCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: _primary.withValues(alpha: 0.1),
+                  color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '#${item.rank}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: _primary,
+                    color: colors.onPrimaryContainer,
                   ),
                 ),
               ),
@@ -124,11 +121,11 @@ class RecommendationCard extends StatelessWidget {
             Expanded(
               child: Text(
                 item.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   height: 1.3,
-                  color: _textDark,
+                  color: colors.onSurface,
                 ),
               ),
             ),
@@ -156,6 +153,7 @@ class RecommendationCard extends StatelessWidget {
   }
 
   List<Widget> _buildSkillSection({
+    required ColorScheme colors,
     required String? title,
     required List<String> skills,
     required Color background,
@@ -167,11 +165,11 @@ class RecommendationCard extends StatelessWidget {
       if (title != null) ...[
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.2,
-            color: _textMuted,
+            color: colors.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 6),
@@ -202,24 +200,24 @@ class _ScoreBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final value = score;
-    final color = value == null
-        ? _textMuted
-        : value >= 70
-        ? _success
-        : value >= 40
-        ? _primary
-        : _warning;
+    final (background, color) = switch (value) {
+      null => (colors.surfaceContainer, colors.onSurfaceVariant),
+      >= 70 => (colors.tertiaryContainer, colors.onTertiaryContainer),
+      >= 40 => (colors.primaryContainer, colors.onPrimaryContainer),
+      _ => (colors.secondaryContainer, colors.onSecondaryContainer),
+    };
 
     return Semantics(
       label: value == null
           ? 'Kecocokan belum tersedia'
           : 'Kecocokan $value persen',
       child: Container(
-        width: 62,
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        constraints: const BoxConstraints(minWidth: 62),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
+          color: background,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: color.withValues(alpha: 0.25)),
         ),
@@ -257,26 +255,31 @@ class _DivisionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: _primary.withValues(alpha: 0.08),
+        color: colors.primaryContainer,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.workspaces_outline, size: 11, color: _primary),
+          Icon(
+            Icons.workspaces_outline,
+            size: 11,
+            color: colors.onPrimaryContainer,
+          ),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: _primary,
+                color: colors.onPrimaryContainer,
               ),
             ),
           ),
@@ -294,19 +297,20 @@ class _MetaRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
-        Icon(icon, size: 14, color: _textMuted),
+        Icon(icon, size: 14, color: colors.onSurfaceVariant),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               height: 1.4,
-              color: _textMuted,
+              color: colors.onSurfaceVariant,
             ),
           ),
         ),

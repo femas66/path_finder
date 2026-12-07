@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:path_finder/core/errors/app_exception.dart';
 import 'package:path_finder/core/errors/error_mapper.dart';
 
+import 'models/auth_data_model.dart';
 import 'models/login_request.dart';
 import 'models/login_response.dart';
 import 'models/register_request.dart';
@@ -27,8 +28,10 @@ class AuthRemoteSource {
   static const String primaryForgotPasswordPath = '/api/auth/forgot-password';
   static const String fallbackForgotPasswordPath = '/api/users/forgot-password';
 
-  static const String primaryVerifyResetCodePath = '/api/auth/verify-reset-code';
-  static const String fallbackVerifyResetCodePath = '/api/users/verify-reset-code';
+  static const String primaryVerifyResetCodePath =
+      '/api/auth/verify-reset-code';
+  static const String fallbackVerifyResetCodePath =
+      '/api/users/verify-reset-code';
 
   static const String primaryResetPasswordPath = '/api/auth/reset-password';
   static const String fallbackResetPasswordPath = '/api/users/reset-password';
@@ -201,6 +204,61 @@ class AuthRemoteSource {
     return ErrorMapper.fromDioException(dioError);
   }
 
+  Future<void> verifyMitraInvitation(String code) async {
+    final data = await _mitraInvitation('verify', {'code': code});
+    if (data['valid'] != true || data['code'] != code) {
+      throw const ValidationException(message: 'Kode undangan tidak valid.');
+    }
+  }
+
+  Future<AuthDataModel> claimMitraInvitation({
+    required String code,
+    required String email,
+    required String password,
+    required String confirmPassword,
+  }) async {
+    final data = await _mitraInvitation('claim', {
+      'code': code,
+      'email': email,
+      'password': password,
+      'confirm_password': confirmPassword,
+    });
+    final user = data['user'];
+    if (data['next_step'] != 'onboarding_profile' ||
+        data['token'] is! String ||
+        user is! Map<String, dynamic> ||
+        user['id'] is! String ||
+        user['email'] is! String ||
+        user['role'] != 'mitra' ||
+        user['is_profile_completed'] != false) {
+      throw const UnexpectedException(
+        message: 'Sesi mitra dari server tidak valid.',
+      );
+    }
+    return AuthDataModel.fromJson(data);
+  }
+
+  Future<Map<String, dynamic>> _mitraInvitation(
+    String operation,
+    Map<String, String> payload,
+  ) async {
+    try {
+      final response = await _dio.post(
+        _path('/mitra/invitations/$operation'),
+        data: payload,
+      );
+      final body = _asMap(response.data);
+      final data = body['data'];
+      if (body['success'] == true && data is Map<String, dynamic>) return data;
+      throw ValidationException(
+        message:
+            body['message']?.toString() ?? 'Undangan tidak dapat diproses.',
+      );
+    } catch (error, stack) {
+      throw ErrorMapper.fromObject(error, stack);
+    }
+  }
+
   Future<RegisterResponse> register(RegisterRequest request) async {
     try {
       final response = await _dio.post(
@@ -208,9 +266,7 @@ class AuthRemoteSource {
         data: request.toJson(),
       );
 
-      final registerResponse = RegisterResponse.fromJson(
-        _asMap(response.data),
-      );
+      final registerResponse = RegisterResponse.fromJson(_asMap(response.data));
 
       if (!registerResponse.success) {
         throw ValidationException(
@@ -277,7 +333,8 @@ class AuthRemoteSource {
     final success = dataMap['success'] as bool? ?? false;
     if (!success) {
       throw ValidationException(
-        message: dataMap['message']?.toString() ?? 'Gagal mengirim kode verifikasi.',
+        message:
+            dataMap['message']?.toString() ?? 'Gagal mengirim kode verifikasi.',
         statusCode: response.statusCode ?? 400,
       );
     }
@@ -315,7 +372,8 @@ class AuthRemoteSource {
     final success = dataMap['success'] as bool? ?? false;
     if (!success) {
       throw ValidationException(
-        message: dataMap['message']?.toString() ?? 'Kode verifikasi tidak valid.',
+        message:
+            dataMap['message']?.toString() ?? 'Kode verifikasi tidak valid.',
         statusCode: response.statusCode ?? 400,
       );
     }
@@ -354,7 +412,8 @@ class AuthRemoteSource {
     final success = dataMap['success'] as bool? ?? false;
     if (!success) {
       throw ValidationException(
-        message: dataMap['message']?.toString() ?? 'Gagal memperbarui password.',
+        message:
+            dataMap['message']?.toString() ?? 'Gagal memperbarui password.',
         statusCode: response.statusCode ?? 400,
       );
     }

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/router.dart';
-import '../../../../app/theme.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../recommendation/presentation/providers/recommendation_controller.dart';
@@ -245,19 +244,13 @@ class _HomeTab extends ConsumerWidget {
   }
 
   Widget _buildStoryBanner(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x04000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Material(
         color: Colors.transparent,
@@ -278,7 +271,7 @@ class _HomeTab extends ConsumerWidget {
                         vertical: 3.5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDBEAFE),
+                        color: colors.primaryContainer,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -287,14 +280,14 @@ class _HomeTab extends ConsumerWidget {
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
-                          color: const Color(0xFF1E3A8A),
+                          color: colors.onPrimaryContainer,
                         ),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.auto_awesome_rounded,
                       size: 16,
-                      color: Color(0xFF2373F4),
+                      color: colors.primary,
                     ),
                   ],
                 ),
@@ -304,7 +297,7 @@ class _HomeTab extends ConsumerWidget {
                   style: GoogleFonts.sen(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
+                    color: colors.onSurface,
                     height: 1.3,
                   ),
                 ),
@@ -313,7 +306,7 @@ class _HomeTab extends ConsumerWidget {
                   'Tulis pengalamanmu untuk menemukan posisi IT dengan kecocokan tertinggi.',
                   style: GoogleFonts.sen(
                     fontSize: 12,
-                    color: const Color(0xFF64748B),
+                    color: colors.onSurfaceVariant,
                     height: 1.35,
                   ),
                 ),
@@ -323,8 +316,8 @@ class _HomeTab extends ConsumerWidget {
                   child: ElevatedButton(
                     onPressed: () => context.go(AppRoutePaths.story),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.lightTheme.colorScheme.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -345,10 +338,10 @@ class _HomeTab extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_rounded,
                           size: 14,
-                          color: Colors.white,
+                          color: colors.onPrimary,
                         ),
                       ],
                     ),

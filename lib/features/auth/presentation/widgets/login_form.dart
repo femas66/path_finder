@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../providers/auth_controller.dart';
 import '../providers/auth_providers.dart';
@@ -133,51 +134,10 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             autocorrect: false,
             style: const TextStyle(fontSize: 14, color: Color(0xFF32343E)),
             decoration: InputDecoration(
-              hintText: 'testing@gmail.com',
+              hintText: 'nama@contoh.com',
               hintStyle: const TextStyle(
                 fontSize: 14,
                 color: Color(0xFF475569),
-              ),
-              filled: true,
-              fillColor: const Color(0xFFF0F5FA),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF0F5FA),
-                  width: 1,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF0F5FA),
-                  width: 1,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFF2373F4),
-                  width: 1.5,
-                ),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
-                  width: 1,
-                ),
-              ),
-              focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
-                  width: 1.5,
-                ),
               ),
             ),
             validator: (value) {
@@ -205,65 +165,27 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             obscureText: !_isPasswordVisible,
             style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
             decoration: InputDecoration(
-              hintText: 'juragansengon88',
+              hintText: 'Masukkan kata sandi',
               hintStyle: const TextStyle(
                 fontSize: 14,
                 color: Color(0xFF475569),
               ),
               suffixIcon: IconButton(
+                tooltip: _isPasswordVisible
+                    ? 'Sembunyikan kata sandi'
+                    : 'Tampilkan kata sandi',
                 icon: Icon(
                   _isPasswordVisible
                       ? Icons.visibility_off_outlined
                       : Icons.visibility,
                   size: 20,
-                  color: const Color(0xFFB4B9CA),
+                  color: const Color(0xFF64748B),
                 ),
                 onPressed: () {
                   setState(() {
                     _isPasswordVisible = !_isPasswordVisible;
                   });
                 },
-              ),
-              filled: true,
-              fillColor: const Color(0xFFF0F5FA),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF0F5FA),
-                  width: 1,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF0F5FA),
-                  width: 1,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFF2373F4),
-                  width: 1.5,
-                ),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
-                  width: 1,
-                ),
-              ),
-              focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
-                  width: 1.5,
-                ),
               ),
             ),
             validator: (value) {
@@ -292,12 +214,12 @@ class _LoginFormState extends ConsumerState<LoginForm> {
                           _rememberMe = value ?? false;
                         });
                       },
-                      activeColor: const Color(0xFF2373F4),
+                      activeColor: AppTheme.brandBlue,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(4),
                       ),
                       side: const BorderSide(
-                        color: Color(0xFFE3EBF2),
+                        color: Color(0xFF64748B),
                         width: 1.5,
                       ),
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -316,7 +238,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
                       style: GoogleFonts.sen(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
-                        color: const Color(0xFF7E8A97),
+                        color: const Color(0xFF475569),
                       ),
                     ),
                   ),
@@ -332,7 +254,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
                   style: GoogleFonts.sen(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: const Color(0xFF2373F4),
+                    color: AppTheme.brandBlue,
                   ),
                 ),
               ),
@@ -345,7 +267,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             child: ElevatedButton(
               onPressed: _isLoading ? null : _submit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2373F4),
+                backgroundColor: AppTheme.brandBlue,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shadowColor: Colors.transparent,
@@ -396,12 +318,18 @@ class _LoginFormState extends ConsumerState<LoginForm> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF2373F4),
+                      color: AppTheme.brandBlue,
                     ),
                   ),
                 ),
               ],
             ),
+          ),
+          TextButton(
+            onPressed: _isLoading
+                ? null
+                : () => context.push(AppRoutePaths.mitraInvitation),
+            child: const Text('Punya undangan mitra?'),
           ),
         ],
       ),

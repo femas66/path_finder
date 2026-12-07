@@ -45,6 +45,7 @@ class AuthUser {
   bool get isAdmin => role.toLowerCase().trim() == 'admin';
 
   bool get isMitra => role == AuthRoles.mitra;
+  bool get needsMitraOnboarding => isMitra && isProfileCompleted == false;
   bool get isMahasiswa => role == AuthRoles.mahasiswa;
   bool get canUseMobile => isMitra || isMahasiswa;
 

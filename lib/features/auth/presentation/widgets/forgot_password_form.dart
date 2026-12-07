@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../providers/auth_controller.dart';
 
@@ -222,14 +223,8 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
       if (!mounted) return;
       if (isValid) {
         _verifiedCode = code;
+        ScaffoldMessenger.of(context).removeCurrentSnackBar();
         widget.onStepChanged(ForgotPasswordStep.newPassword);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            backgroundColor: Color(0xFF16A34A),
-            content: Text('Kode verifikasi valid. Silakan atur password baru.'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
       }
     } catch (e, stackTrace) {
       if (!mounted) return;
@@ -330,51 +325,10 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
             autocorrect: false,
             style: const TextStyle(fontSize: 14, color: Color(0xFF32343E)),
             decoration: InputDecoration(
-              hintText: 'testing@gmail.com',
+              hintText: 'nama@contoh.com',
               hintStyle: const TextStyle(
                 fontSize: 14,
                 color: Color(0xFF475569),
-              ),
-              filled: true,
-              fillColor: const Color(0xFFF0F5FA),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF0F5FA),
-                  width: 1,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF0F5FA),
-                  width: 1,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFF2373F4),
-                  width: 1.5,
-                ),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
-                  width: 1,
-                ),
-              ),
-              focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
-                  width: 1.5,
-                ),
               ),
             ),
             validator: (value) {
@@ -405,7 +359,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
             child: ElevatedButton(
               onPressed: _isLoading ? null : _submitEmail,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2373F4),
+                backgroundColor: AppTheme.brandBlue,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shadowColor: Colors.transparent,
@@ -454,7 +408,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
                   style: GoogleFonts.sen(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF2373F4),
+                    color: AppTheme.brandBlue,
                   ),
                 ),
               ),
@@ -485,7 +439,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
               const Icon(
                 Icons.mark_email_read_outlined,
                 size: 20,
-                color: Color(0xFF2373F4),
+                color: AppTheme.brandBlue,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -510,7 +464,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
                   style: GoogleFonts.sen(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF2373F4),
+                    color: AppTheme.brandBlue,
                   ),
                 ),
               ),
@@ -575,7 +529,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: const BorderSide(
-                        color: Color(0xFF2373F4),
+                        color: AppTheme.brandBlue,
                         width: 1.5,
                       ),
                     ),
@@ -624,7 +578,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
                   fontWeight: FontWeight.bold,
                   color: _cooldownSeconds > 0
                       ? const Color(0xFFA0A5BA)
-                      : const Color(0xFF2373F4),
+                      : AppTheme.brandBlue,
                 ),
               ),
             ),
@@ -636,7 +590,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
           child: ElevatedButton(
             onPressed: _isLoading ? null : _verifyOtp,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2373F4),
+              backgroundColor: AppTheme.brandBlue,
               foregroundColor: Colors.white,
               elevation: 0,
               shadowColor: Colors.transparent,
@@ -694,59 +648,21 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
                 color: Color(0xFF475569),
               ),
               suffixIcon: IconButton(
+                tooltip: _isNewPasswordVisible
+                    ? 'Sembunyikan kata sandi'
+                    : 'Tampilkan kata sandi',
                 icon: Icon(
                   _isNewPasswordVisible
                       ? Icons.visibility_off_outlined
                       : Icons.visibility,
                   size: 20,
-                  color: const Color(0xFFB4B9CA),
+                  color: const Color(0xFF64748B),
                 ),
                 onPressed: () {
                   setState(() {
                     _isNewPasswordVisible = !_isNewPasswordVisible;
                   });
                 },
-              ),
-              filled: true,
-              fillColor: const Color(0xFFF0F5FA),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF0F5FA),
-                  width: 1,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF0F5FA),
-                  width: 1,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFF2373F4),
-                  width: 1.5,
-                ),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
-                  width: 1,
-                ),
-              ),
-              focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
-                  width: 1.5,
-                ),
               ),
             ),
             validator: (value) {
@@ -780,59 +696,21 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
                 color: Color(0xFF475569),
               ),
               suffixIcon: IconButton(
+                tooltip: _isConfirmPasswordVisible
+                    ? 'Sembunyikan kata sandi'
+                    : 'Tampilkan kata sandi',
                 icon: Icon(
                   _isConfirmPasswordVisible
                       ? Icons.visibility_off_outlined
                       : Icons.visibility,
                   size: 20,
-                  color: const Color(0xFFB4B9CA),
+                  color: const Color(0xFF64748B),
                 ),
                 onPressed: () {
                   setState(() {
                     _isConfirmPasswordVisible = !_isConfirmPasswordVisible;
                   });
                 },
-              ),
-              filled: true,
-              fillColor: const Color(0xFFF0F5FA),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF0F5FA),
-                  width: 1,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFF0F5FA),
-                  width: 1,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFF2373F4),
-                  width: 1.5,
-                ),
-              ),
-              errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
-                  width: 1,
-                ),
-              ),
-              focusedErrorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: Color(0xFFDC2626),
-                  width: 1.5,
-                ),
               ),
             ),
             validator: (value) {
@@ -851,7 +729,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
             child: ElevatedButton(
               onPressed: _isLoading ? null : _submitNewPassword,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2373F4),
+                backgroundColor: AppTheme.brandBlue,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shadowColor: Colors.transparent,
@@ -934,7 +812,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
               context.go(AppRoutePaths.login);
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2373F4),
+              backgroundColor: AppTheme.brandBlue,
               foregroundColor: Colors.white,
               elevation: 0,
               shadowColor: Colors.transparent,

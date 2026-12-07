@@ -14,30 +14,31 @@ class OnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final pageDecoration = PageDecoration(
       titleTextStyle: GoogleFonts.sen(
         fontSize: 24,
         fontWeight: FontWeight.w700,
-        color: const Color(0xFF121223),
+        color: colors.onSurface,
         letterSpacing: -0.4,
       ),
       bodyTextStyle: GoogleFonts.sen(
         fontSize: 14,
         fontWeight: FontWeight.w400,
-        color: const Color(0xFF64748B),
+        color: colors.onSurfaceVariant,
         height: 1.5,
       ),
       bodyPadding: const EdgeInsets.symmetric(horizontal: 24),
       titlePadding: const EdgeInsets.only(top: 16, bottom: 8),
       imagePadding: const EdgeInsets.only(top: 16),
-      pageColor: Colors.white,
+      pageColor: colors.surface,
     );
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: colors.surface,
       body: SafeArea(
         child: IntroductionScreen(
-          globalBackgroundColor: Colors.white,
+          globalBackgroundColor: colors.surface,
           allowImplicitScrolling: true,
           pages: [
             // Slide 1: Bingung Menentukan Jalur IT?
@@ -84,18 +85,18 @@ class OnboardingPage extends StatelessWidget {
             style: GoogleFonts.sen(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF94A3B8),
+              color: colors.onSurfaceVariant,
             ),
           ),
-          next: const Icon(
+          next: Icon(
             Icons.arrow_forward_rounded,
             size: 20,
-            color: Colors.black,
+            color: colors.primary,
           ),
           done: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFF2373F4),
+              color: colors.primary,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -103,15 +104,15 @@ class OnboardingPage extends StatelessWidget {
               style: GoogleFonts.sen(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                color: colors.onPrimary,
               ),
             ),
           ),
           dotsDecorator: DotsDecorator(
             size: const Size.square(8.0),
             activeSize: const Size(22.0, 8.0),
-            activeColor: const Color(0xFF2373F4),
-            color: const Color(0xFFE2E8F0),
+            activeColor: colors.primary,
+            color: colors.outlineVariant,
             spacing: const EdgeInsets.symmetric(horizontal: 4.0),
             activeShape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(4.0),

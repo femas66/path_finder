@@ -31,6 +31,11 @@ void main() {
                           },
                           'job': {'id': 'job-1', 'title': 'Engineer'},
                         },
+                        {
+                          'id': 'app-2',
+                          'job_id': 'job-1',
+                          'job_title': 'Analyst',
+                        },
                       ],
                 'paging': {'page': 2, 'total_page': 3},
               },
@@ -41,8 +46,9 @@ void main() {
     );
     final repo = ApplicantsRepository(dio);
     final page = await repo.list(jobId: 'job-1', page: 2);
-    expect(page.items.single.cvUrl, 'https://files.example.com/private.pdf');
-    expect(page.items.single.canDecide, isTrue);
+    expect(page.items.first.cvUrl, 'https://files.example.com/private.pdf');
+    expect(page.items.first.canDecide, isTrue);
+    expect(page.items.map((item) => item.jobTitle), ['Engineer', 'Analyst']);
     expect(page.hasMore, isTrue);
     expect(requests.first.queryParameters, {
       'job_id': 'job-1',

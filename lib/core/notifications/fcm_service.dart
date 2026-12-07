@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+
 import 'fcm_background_handler.dart';
 import 'notification_payload.dart';
 
@@ -42,7 +44,7 @@ class FcmService {
       final settings = await requestPermission();
       final isAuthorized =
           settings?.authorizationStatus == AuthorizationStatus.authorized ||
-              settings?.authorizationStatus == AuthorizationStatus.provisional;
+          settings?.authorizationStatus == AuthorizationStatus.provisional;
 
       if (!isAuthorized) {
         debugPrint('FCM: Izin notifikasi tidak diberikan oleh pengguna.');
@@ -62,16 +64,12 @@ class FcmService {
       // 4. Listener notifikasi masuk saat aplikasi sedang dibuka (foreground)
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         final payload = NotificationPayload.fromRemoteMessage(message);
-        debugPrint(
-          'FCM Foreground: [${payload.id}] ${payload.title} - ${payload.body}',
-        );
         _foregroundController.add(payload);
       });
 
       // 5. Listener ketika notifikasi ditekan saat aplikasi berada di background
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
         final payload = NotificationPayload.fromRemoteMessage(message);
-        debugPrint('FCM Opened from background: [${payload.id}] ${payload.title}');
         _messageOpenedAppController.add(payload);
         onNotificationTapped?.call(payload);
       });
@@ -80,9 +78,6 @@ class FcmService {
       final initialMessage = await _messaging.getInitialMessage();
       if (initialMessage != null) {
         final payload = NotificationPayload.fromRemoteMessage(initialMessage);
-        debugPrint(
-          'FCM Opened from terminated: [${payload.id}] ${payload.title}',
-        );
         onNotificationTapped?.call(payload);
       }
 
@@ -119,9 +114,7 @@ class FcmService {
     try {
       await _messaging.register();
       // ignore: deprecated_member_use
-      final token = await _messaging.getToken();
-      debugPrint('FCM Registration Token: $token');
-      return token;
+      return await _messaging.getToken();
     } catch (e) {
       debugPrint('FCM getToken error: $e');
       return null;

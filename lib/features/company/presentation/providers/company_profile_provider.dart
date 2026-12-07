@@ -34,16 +34,19 @@ final companyProfileProvider = FutureProvider.autoDispose<void>((ref) async {
 Future<void> saveCompanyProfile(
   WidgetRef ref,
   AuthSession expected,
-  Map<String, String> changes,
-) async {
-  if (!identical(ref.read(authControllerProvider).asData?.value, expected)) {
+  Map<String, String> changes, {
+  bool onboarding = false,
+}) async {
+  if (!expected.user.isMitra ||
+      (onboarding && !expected.user.needsMitraOnboarding) ||
+      !identical(ref.read(authControllerProvider).asData?.value, expected)) {
     throw const UnauthorizedException(
       message: 'Profil telah berubah. Buka kembali formulir.',
     );
   }
   final profile = await ref
       .read(companyProfileRepositoryProvider)
-      .profile(expected, changes: changes);
+      .profile(expected, changes: changes, onboarding: onboarding);
   if (!ref.context.mounted) return;
   if (!ref
       .read(authControllerProvider.notifier)

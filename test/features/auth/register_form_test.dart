@@ -12,6 +12,9 @@ import 'package:path_finder/features/auth/presentation/providers/auth_providers.
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeAuthRepository implements AuthRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
   _FakeAuthRepository({this.returnSession = true, this.shouldFail = false});
 
   bool returnSession;
@@ -108,21 +111,17 @@ Widget _buildApp(_FakeAuthRepository repository) {
       ),
       GoRoute(
         path: AppRoutePaths.story,
-        builder: (context, state) =>
-            const Scaffold(body: Text('Story Screen')),
+        builder: (context, state) => const Scaffold(body: Text('Story Screen')),
       ),
       GoRoute(
         path: AppRoutePaths.login,
-        builder: (context, state) =>
-            const Scaffold(body: Text('Login Screen')),
+        builder: (context, state) => const Scaffold(body: Text('Login Screen')),
       ),
     ],
   );
 
   return ProviderScope(
-    overrides: [
-      authRepositoryProvider.overrideWithValue(repository),
-    ],
+    overrides: [authRepositoryProvider.overrideWithValue(repository)],
     child: MaterialApp.router(routerConfig: router),
   );
 }
@@ -152,8 +151,9 @@ void main() {
   });
 
   group('RegisterPage & RegisterForm Tests', () {
-    testWidgets('renders all register fields and submit button',
-        (tester) async {
+    testWidgets('renders all register fields and submit button', (
+      tester,
+    ) async {
       await tester.pumpWidget(_buildApp(_FakeAuthRepository()));
       await tester.pumpAndSettle();
 
@@ -170,8 +170,7 @@ void main() {
       expect(find.text('Username'), findsNothing);
     });
 
-    testWidgets('shows validation errors when submitted empty',
-        (tester) async {
+    testWidgets('shows validation errors when submitted empty', (tester) async {
       final repository = _FakeAuthRepository();
       await tester.pumpWidget(_buildApp(repository));
       await tester.pumpAndSettle();
@@ -195,8 +194,14 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField).at(0), 'Budi Santoso');
       await tester.enterText(find.byType(TextFormField).at(1), 'bukan-email');
-      await tester.enterText(find.byType(TextFormField).at(2), 'PasswordAman123');
-      await tester.enterText(find.byType(TextFormField).at(3), 'PasswordAman123');
+      await tester.enterText(
+        find.byType(TextFormField).at(2),
+        'PasswordAman123',
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(3),
+        'PasswordAman123',
+      );
 
       await _tapSubmit(tester);
 
@@ -204,8 +209,9 @@ void main() {
       expect(repository.registerCount, equals(0));
     });
 
-    testWidgets('rejects password confirmation that does not match',
-        (tester) async {
+    testWidgets('rejects password confirmation that does not match', (
+      tester,
+    ) async {
       final repository = _FakeAuthRepository();
       await tester.pumpWidget(_buildApp(repository));
       await tester.pumpAndSettle();
@@ -215,8 +221,14 @@ void main() {
         find.byType(TextFormField).at(1),
         'budi.santoso@example.com',
       );
-      await tester.enterText(find.byType(TextFormField).at(2), 'PasswordAman123');
-      await tester.enterText(find.byType(TextFormField).at(3), 'PasswordBeda123');
+      await tester.enterText(
+        find.byType(TextFormField).at(2),
+        'PasswordAman123',
+      );
+      await tester.enterText(
+        find.byType(TextFormField).at(3),
+        'PasswordBeda123',
+      );
 
       await _tapSubmit(tester);
 
@@ -257,8 +269,9 @@ void main() {
       expect(find.text('Story Screen'), findsOneWidget);
     });
 
-    testWidgets('register without session redirects to login page',
-        (tester) async {
+    testWidgets('register without session redirects to login page', (
+      tester,
+    ) async {
       final repository = _FakeAuthRepository(returnSession: false);
       await tester.pumpWidget(_buildApp(repository));
       await tester.pumpAndSettle();
@@ -274,8 +287,9 @@ void main() {
       );
     });
 
-    testWidgets('shows backend error message when register fails',
-        (tester) async {
+    testWidgets('shows backend error message when register fails', (
+      tester,
+    ) async {
       final repository = _FakeAuthRepository(shouldFail: true);
       await tester.pumpWidget(_buildApp(repository));
       await tester.pumpAndSettle();

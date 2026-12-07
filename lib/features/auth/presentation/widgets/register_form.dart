@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../providers/auth_controller.dart';
 
@@ -63,7 +64,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
         // Backend belum mengirim token: minta pengguna login manual.
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            backgroundColor: Color(0xFF2373F4),
+            backgroundColor: AppTheme.brandBlue,
             content: Text('Pendaftaran berhasil. Silakan masuk ke akunmu.'),
             behavior: SnackBarBehavior.floating,
           ),
@@ -109,28 +110,8 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
     }
   }
 
-  InputDecoration _decoration({required String hintText, Widget? suffixIcon}) {
-    OutlineInputBorder border(Color color, [double width = 1]) {
-      return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: color, width: width),
-      );
-    }
-
-    return InputDecoration(
-      hintText: hintText,
-      hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF475569)),
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: const Color(0xFFF0F5FA),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: border(const Color(0xFFF0F5FA)),
-      enabledBorder: border(const Color(0xFFF0F5FA)),
-      focusedBorder: border(const Color(0xFF2373F4), 1.5),
-      errorBorder: border(const Color(0xFFDC2626)),
-      focusedErrorBorder: border(const Color(0xFFDC2626), 1.5),
-    );
-  }
+  InputDecoration _decoration({required String hintText, Widget? suffixIcon}) =>
+      InputDecoration(hintText: hintText, suffixIcon: suffixIcon);
 
   Widget _label(String text) {
     return Padding(
@@ -200,12 +181,15 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             decoration: _decoration(
               hintText: 'Minimal 8 karakter',
               suffixIcon: IconButton(
+                tooltip: _isPasswordVisible
+                    ? 'Sembunyikan kata sandi'
+                    : 'Tampilkan kata sandi',
                 icon: Icon(
                   _isPasswordVisible
                       ? Icons.visibility_off_outlined
                       : Icons.visibility,
                   size: 20,
-                  color: const Color(0xFFB4B9CA),
+                  color: const Color(0xFF64748B),
                 ),
                 onPressed: () {
                   setState(() => _isPasswordVisible = !_isPasswordVisible);
@@ -238,7 +222,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                       ? Icons.visibility_off_outlined
                       : Icons.visibility,
                   size: 20,
-                  color: const Color(0xFFB4B9CA),
+                  color: const Color(0xFF64748B),
                 ),
                 onPressed: () {
                   setState(
@@ -265,7 +249,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             child: ElevatedButton(
               onPressed: _isLoading ? null : _submit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2373F4),
+                backgroundColor: AppTheme.brandBlue,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shadowColor: Colors.transparent,
@@ -314,7 +298,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
                     style: GoogleFonts.sen(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF2373F4),
+                      color: AppTheme.brandBlue,
                     ),
                   ),
                 ),

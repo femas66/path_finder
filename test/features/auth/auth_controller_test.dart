@@ -8,6 +8,9 @@ import 'package:path_finder/features/auth/presentation/providers/auth_controller
 import 'package:path_finder/features/auth/presentation/providers/auth_providers.dart';
 
 class FakeAuthRepository implements AuthRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
   AuthSession? _currentSession;
   bool shouldFail = false;
   Duration delay = Duration.zero;

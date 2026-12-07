@@ -45,10 +45,13 @@ class ApplicantsRepository implements CompanyApplicantsRepository {
       final json = raw as Map;
       final student = json['mahasiswa'] as Map? ?? {};
       final job = json['job'] as Map? ?? {};
+      final flatTitle = json['job_title'];
       return CandidateApplication(
         id: json['id'] as String,
         jobId: json['job_id'] as String? ?? job['id'] as String? ?? '',
-        jobTitle: job['title'] as String? ?? '',
+        jobTitle: flatTitle is String && flatTitle.trim().isNotEmpty
+            ? flatTitle
+            : job['title'] as String? ?? '',
         candidateName: student['name'] as String? ?? 'Mahasiswa',
         email: student['email'] as String? ?? '',
         cvUrl: student['cv'] as String?,
