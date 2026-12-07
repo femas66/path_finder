@@ -5,9 +5,9 @@ import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/register_page.dart';
 import '../features/company/presentation/pages/company_dashboard_page.dart';
 import '../features/company/presentation/pages/company_notifications_page.dart';
-import '../features/dashboard/domain/models/job_vacancy.dart';
 import '../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../features/dashboard/presentation/pages/job_detail_page.dart';
+import '../features/dashboard/presentation/pages/student_profile_page.dart';
 import '../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../features/recommendation/presentation/pages/recommendation_page.dart';
 import '../features/recommendation/presentation/pages/recommendation_processing_page.dart';
@@ -24,6 +24,8 @@ abstract class AppRoutePaths {
   static const String companyDashboard = '/company-dashboard';
   static const String companyNotifications = '$companyDashboard/notifications';
   static const String jobDetail = '/job-detail';
+  static String job(String id) => '$jobDetail/${Uri.encodeComponent(id)}';
+  static const String studentProfile = '$dashboard/profile';
   static const String story = '/story';
   static const String recommendation = '/recommendation';
   static const String recommendationProcessing = '/recommendation/processing';
@@ -67,9 +69,13 @@ final GoRouter appRouter = GoRouter(
       ],
     ),
     GoRoute(
-      path: AppRoutePaths.jobDetail,
+      path: '${AppRoutePaths.jobDetail}/:id',
       builder: (context, state) =>
-          JobDetailPage(job: state.extra as JobVacancy),
+          JobDetailPage(jobId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: AppRoutePaths.studentProfile,
+      builder: (context, state) => const StudentProfilePage(),
     ),
     GoRoute(
       path: AppRoutePaths.story,
@@ -82,7 +88,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: 'processing',
           builder: (context, state) => RecommendationProcessingPage(
-            storyId: state.uri.queryParameters['story_id'],
+            consentAt: state.extra is DateTime ? state.extra as DateTime : null,
           ),
         ),
       ],

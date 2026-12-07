@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../config/env.dart';
 
 Dio createDioClient({Future<String?> Function()? getToken}) {
@@ -34,11 +35,12 @@ Dio createDioClient({Future<String?> Function()? getToken}) {
   dio.interceptors.add(
     LogInterceptor(
       request: true,
-      requestHeader: true,
-      requestBody: true,
+      // Headers and bodies can contain grants, credentials, or student data.
+      requestHeader: false,
+      requestBody: false,
       responseHeader: false,
-      responseBody: true,
-      error: true,
+      responseBody: false,
+      error: false,
     ),
   );
 

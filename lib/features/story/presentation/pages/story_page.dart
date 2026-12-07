@@ -43,6 +43,7 @@ class _StoryPageState extends ConsumerState<StoryPage> {
       return;
     }
 
+    final consentAt = DateTime.now().toUtc();
     FocusScope.of(context).unfocus();
     setState(() => _isSubmitting = true);
 
@@ -53,12 +54,7 @@ class _StoryPageState extends ConsumerState<StoryPage> {
 
       if (!mounted || story == null) return;
 
-      // Backend sudah menerima cerita; lanjut ke layar analisis rekomendasi.
-      // `story_id` dikirim eksplisit agar yang dianalisis pasti cerita ini.
-      context.go(
-        '${AppRoutePaths.recommendationProcessing}'
-        '?story_id=${Uri.encodeQueryComponent(story.id)}',
-      );
+      context.go(AppRoutePaths.recommendationProcessing, extra: consentAt);
     } catch (error) {
       if (!mounted) return;
 
@@ -120,6 +116,10 @@ class _StoryPageState extends ConsumerState<StoryPage> {
               enabled: !_isSubmitting,
             ),
             const SizedBox(height: 24),
+            const Text(
+              'Dengan memilih Analisis Ceritaku, kamu menyetujui penyimpanan dan pemrosesan cerita untuk mencocokkan keahlianmu dengan lowongan.',
+            ),
+            const SizedBox(height: 12),
             _buildSubmitButton(),
             const SizedBox(height: 6),
             Center(

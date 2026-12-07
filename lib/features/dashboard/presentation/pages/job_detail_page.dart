@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../app/router.dart';
+import '../../../../core/errors/error_mapper.dart';
+import '../providers/student_provider.dart';
+import '../widgets/student_api_state.dart';
 
 import '../../domain/models/job_vacancy.dart';
 
@@ -7,83 +15,212 @@ import '../../domain/models/job_vacancy.dart';
 ///
 /// Menampilkan informasi lengkap lowongan: header (posisi, perusahaan, lokasi),
 /// deskripsi posisi, serta keahlian wajib dan opsional.
-class JobDetailPage extends StatelessWidget {
-  const JobDetailPage({super.key, required this.job});
+class JobDetailPage extends ConsumerStatefulWidget {
+  const JobDetailPage({super.key, required this.jobId});
 
-  final JobVacancy job;
+  final String jobId;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        title: Text(
-          'Detail Magang',
-          style: GoogleFonts.sen(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-            color: const Color(0xFF0F172A),
+  ConsumerState<JobDetailPage> createState() => _JobDetailPageState();
+}
+
+class _JobDetailPageState extends ConsumerState<JobDetailPage> {
+  bool _submitting = false;
+  bool _sent = false;
+  bool _posting = false;
+
+  Future<void> _apply(JobVacancy job) async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    final repository = ref.read(studentRepositoryProvider);
+    try {
+      final profile = await repository.profile();
+      if (!mounted) return;
+      final missing = [
+        if (profile.picture.trim().isEmpty) 'foto profil',
+        if (profile.cv.trim().isEmpty) 'CV',
+        if (profile.portfolio.trim().isEmpty) 'portofolio',
+      ];
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(
+            missing.isEmpty ? 'Kirim lamaran?' : 'Profil belum lengkap',
           ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFE2E8F0), height: 1),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _HeaderCard(job: job),
-          const SizedBox(height: 16),
-          _SectionCard(
-            title: 'Deskripsi Posisi',
-            child: Text(
-              [
-                job.category,
-                job.description,
-              ].where((value) => value.isNotEmpty).join('\n\n'),
-              style: GoogleFonts.sen(
-                fontSize: 13,
-                color: const Color(0xFF334155),
-                height: 1.55,
-              ),
+          content: Text(
+            missing.isEmpty
+                ? 'Lamar ${job.title} di ${job.company}? Mitra dapat melihat foto profil, CV, dan portofoliomu.'
+                : 'Lengkapi ${missing.join(', ')} sebelum melamar.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
             ),
-          ),
-          const SizedBox(height: 16),
-          _SectionCard(
-            title: 'Syarat & Kualifikasi',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (job.requirements.isEmpty)
-                  Text('Tidak dicantumkan.', style: GoogleFonts.sen()),
-                for (var i = 0; i < job.requirements.length; i++) ...[
-                  _RequirementRow(text: job.requirements[i]),
-                  if (i < job.requirements.length - 1)
-                    const SizedBox(height: 10),
-                ],
-              ],
-            ),
-          ),
-          if (job.optionalSkills.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            _SectionCard(
-              title: 'Keahlian Opsional',
-              child: Column(
-                children: [
-                  for (final skill in job.optionalSkills)
-                    _RequirementRow(text: skill),
-                ],
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                missing.isEmpty ? 'Kirim Lamaran' : 'Lengkapi Profil',
               ),
             ),
           ],
-        ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      if (missing.isNotEmpty) {
+        await context.push(AppRoutePaths.studentProfile);
+        return;
+      }
+      // Recheck status after confirmation; Go's apply handler does not reject closed jobs.
+      final current = await repository.job(job.id);
+      if (!mounted) return;
+      if (current.status != 'aktif' ||
+          current.mitraId?.trim().isNotEmpty != true) {
+        ref.invalidate(studentJobProvider(job.id));
+        _message('Lowongan tidak lagi menerima lamaran melalui PathFinder.');
+        return;
+      }
+      setState(() => _posting = true);
+      await repository.apply(job.id);
+      if (!mounted) return;
+      ref.invalidate(studentApplicationsProvider);
+      setState(() => _sent = true);
+      _message('Lamaran berhasil dikirim.');
+    } catch (error) {
+      if (mounted) _message(ErrorMapper.fromObject(error).message);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _submitting = false;
+          _posting = false;
+        });
+      }
+    }
+  }
+
+  void _message(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _openSource(Uri url) async {
+    try {
+      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // The system may have no handler for this link.
+    }
+    if (mounted) _message('Tautan lowongan tidak dapat dibuka.');
+  }
+
+  Widget _actions(JobVacancy job) {
+    if (job.status != 'aktif') return const Text('Lowongan ditutup.');
+    if (job.mitraId?.trim().isNotEmpty == true) {
+      return FilledButton(
+        onPressed: _submitting || _sent ? null : () => _apply(job),
+        child: Text(
+          _sent
+              ? 'Lamaran Terkirim'
+              : _submitting
+              ? 'Memproses…'
+              : 'Lamar Sekarang',
+        ),
+      );
+    }
+    final url = studentHttpUrl(job.sourceUrl);
+    return url == null
+        ? const Text('Pendaftaran langsung tidak tersedia.')
+        : OutlinedButton(
+            onPressed: () => _openSource(url),
+            child: const Text('Buka Situs Lowongan'),
+          );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = studentJobProvider(widget.jobId);
+    final state = ref.watch(provider);
+    return PopScope(
+      canPop: !_posting,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
+          title: Text(
+            'Detail Magang',
+            style: GoogleFonts.sen(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF0F172A),
+            ),
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Container(color: const Color(0xFFE2E8F0), height: 1),
+          ),
+        ),
+        body: state.when(
+          loading: StudentLoading.new,
+          error: (error, _) => StudentRetry(
+            error: error,
+            onRetry: () => ref.invalidate(provider),
+          ),
+          data: (job) => _detail(job),
+        ),
       ),
     );
   }
+
+  Widget _detail(JobVacancy job) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      _HeaderCard(job: job),
+      const SizedBox(height: 16),
+      _SectionCard(
+        title: 'Deskripsi Posisi',
+        child: Text(
+          [
+            job.category,
+            job.description,
+          ].where((value) => value.isNotEmpty).join('\n\n'),
+          style: GoogleFonts.sen(
+            fontSize: 13,
+            color: const Color(0xFF334155),
+            height: 1.55,
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      _SectionCard(
+        title: 'Syarat & Kualifikasi',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (job.requirements.isEmpty)
+              Text('Tidak dicantumkan.', style: GoogleFonts.sen()),
+            for (var i = 0; i < job.requirements.length; i++) ...[
+              _RequirementRow(text: job.requirements[i]),
+              if (i < job.requirements.length - 1) const SizedBox(height: 10),
+            ],
+          ],
+        ),
+      ),
+      if (job.optionalSkills.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        _SectionCard(
+          title: 'Keahlian Opsional',
+          child: Column(
+            children: [
+              for (final skill in job.optionalSkills)
+                _RequirementRow(text: skill),
+            ],
+          ),
+        ),
+      ],
+      const SizedBox(height: 16),
+      _actions(job),
+    ],
+  );
 }
 
 /// Satu baris syarat/kualifikasi dengan ikon centang.

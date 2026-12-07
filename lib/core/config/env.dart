@@ -3,7 +3,7 @@ class Env {
 
   static const String _overrideBaseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'https://api-pathfinder.wandidev.my.id',
+    defaultValue: 'https://api-pathfinder.wandi.dev',
   );
 
   static String get baseUrl => _overrideBaseUrl;

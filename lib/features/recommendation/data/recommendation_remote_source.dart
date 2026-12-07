@@ -26,41 +26,17 @@ class RecommendationRemoteSource {
     return '/api/recommendations';
   }
 
-  /// Meminta analisis baru. `storyId` kosong berarti memakai cerita terakhir.
-  Future<RecommendationResponse> generate({
-    String? storyId,
-    int? topK,
-  }) async {
+  /// Backend menganalisis cerita terakhir setelah persetujuan pengguna.
+  Future<RecommendationResponse> generate({required DateTime consentAt}) async {
     try {
-      final payload = <String, dynamic>{};
-      if (storyId != null && storyId.isNotEmpty) {
-        payload['story_id'] = storyId;
-      }
-      if (topK != null) {
-        payload['top_k'] = topK;
-      }
-
       final response = await _dio.post(
         _recommendationsPath,
-        data: payload,
+        data: {'consent_at': consentAt.toUtc().toIso8601String()},
+        options: Options(receiveTimeout: const Duration(seconds: 125)),
       );
-
       return _parse(response);
-    } on DioException catch (dioError) {
-      throw ErrorMapper.fromDioException(dioError);
-    } catch (error, stackTrace) {
-      if (error is AppException) rethrow;
-      throw ErrorMapper.fromObject(error, stackTrace);
-    }
-  }
-
-  /// Mengambil rekomendasi terakhir milik pengguna yang sedang login.
-  Future<RecommendationResponse> latest() async {
-    try {
-      final response = await _dio.get('$_recommendationsPath/me/latest');
-      return _parse(response);
-    } on DioException catch (dioError) {
-      throw ErrorMapper.fromDioException(dioError);
+    } on DioException catch (error) {
+      throw ErrorMapper.fromDioException(error);
     } catch (error, stackTrace) {
       if (error is AppException) rethrow;
       throw ErrorMapper.fromObject(error, stackTrace);

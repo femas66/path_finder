@@ -41,6 +41,9 @@ void main() {
                   'paging': {'page': 2, 'total_page': 3},
                   'data': [
                     {
+                      'id': 'job-1',
+                      'status': 'aktif',
+                      'mitra_id': 'mitra-1',
                       'title': 'Flutter Intern',
                       'company': 'PT Contoh',
                       'location': 'Bandung',

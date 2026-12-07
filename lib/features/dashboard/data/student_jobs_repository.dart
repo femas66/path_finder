@@ -35,23 +35,10 @@ class StudentJobsRepository {
       }
       final paging = body!['paging'] as Map<String, dynamic>;
       return (
-        jobs: (body['data'] as List).map((raw) {
-          final job = raw as Map<String, dynamic>;
-          return JobVacancy(
-            title: job['title'] as String,
-            company: job['company'] as String,
-            location: job['location'] as String,
-            type: job['work_type'] as String,
-            description: job['description'] as String,
-            category: job['category'] as String,
-            requirements: List<String>.from(
-              job['required_skills'] as List? ?? [],
-            ),
-            optionalSkills: List<String>.from(
-              job['optional_skills'] as List? ?? [],
-            ),
-          );
-        }).toList(),
+        jobs: (body['data'] as List)
+            .cast<Map<String, dynamic>>()
+            .map(JobVacancy.fromJson)
+            .toList(),
         totalPages: paging['total_page'] as int,
       );
     } on DioException catch (error) {

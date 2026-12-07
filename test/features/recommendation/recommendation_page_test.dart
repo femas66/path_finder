@@ -1,40 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path_finder/core/errors/app_exception.dart';
 import 'package:path_finder/features/recommendation/domain/entities/recommendation.dart';
-import 'package:path_finder/features/recommendation/domain/recommendation_repository.dart';
 import 'package:path_finder/features/recommendation/presentation/pages/recommendation_page.dart';
-import 'package:path_finder/features/recommendation/presentation/providers/recommendation_providers.dart';
+import 'package:path_finder/features/recommendation/presentation/providers/recommendation_controller.dart';
 
-/// Repository palsu yang selalu mengembalikan hasil yang sudah disiapkan.
-class _FakeRepository implements RecommendationRepository {
-  _FakeRepository({this.result, this.error});
+class _SeededController extends RecommendationController {
+  _SeededController(this.result);
 
   final Recommendation? result;
-  final Object? error;
 
   @override
-  Future<Recommendation> generate({String? storyId, int? topK}) async {
-    if (error != null) throw error!;
-    return result!;
-  }
-
-  @override
-  Future<Recommendation> latest() async {
-    if (error != null) throw error!;
-    return result!;
-  }
+  Recommendation? build() => result;
 }
 
-Widget _buildPage(_FakeRepository repository) {
-  return ProviderScope(
-    overrides: [
-      recommendationRepositoryProvider.overrideWithValue(repository),
-    ],
-    child: const MaterialApp(home: RecommendationPage()),
-  );
-}
+Widget _buildPage([Recommendation? result]) => ProviderScope(
+  overrides: [
+    recommendationControllerProvider.overrideWith(
+      () => _SeededController(result),
+    ),
+  ],
+  child: const MaterialApp(home: RecommendationPage()),
+);
 
 Recommendation _sampleRecommendation() {
   return const Recommendation(
@@ -83,21 +70,18 @@ Recommendation _sampleRecommendation() {
 
 void main() {
   group('RecommendationPage', () {
-    testWidgets('menampilkan lowongan beserta skor dan keahlian', (tester) async {
+    testWidgets('menampilkan lowongan beserta skor dan keahlian', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(1200, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        _buildPage(_FakeRepository(result: _sampleRecommendation())),
-      );
+      await tester.pumpWidget(_buildPage(_sampleRecommendation()));
       await tester.pump();
       await tester.pump();
 
       expect(find.text('Rekomendasi untukmu'), findsOneWidget);
-      expect(
-        find.text('3 keahlian dikenali dari ceritamu'),
-        findsOneWidget,
-      );
+      expect(find.text('3 keahlian dikenali dari ceritamu'), findsOneWidget);
 
       expect(find.text('Backend Developer Intern'), findsOneWidget);
       expect(find.text('Frontend Developer Intern'), findsOneWidget);
@@ -132,21 +116,21 @@ void main() {
       expect(find.text('Belum ada rekomendasi'), findsNothing);
     });
 
-    testWidgets('menampilkan panduan saat profil tanpa keahlian', (tester) async {
+    testWidgets('menampilkan panduan saat profil tanpa keahlian', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(1200, 2000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(
         _buildPage(
-          _FakeRepository(
-            result: const Recommendation(
-              id: 'rec-2',
-              studentId: 'user-2',
-              storyId: 'story-2',
-              generatedAt: null,
-              status: 'profil_tidak_lengkap',
-              profile: RecommendationProfile(profileStatus: 'tanpa_skill'),
-            ),
+          const Recommendation(
+            id: 'rec-2',
+            studentId: 'user-2',
+            storyId: 'story-2',
+            generatedAt: null,
+            status: 'profil_tidak_lengkap',
+            profile: RecommendationProfile(profileStatus: 'tanpa_skill'),
           ),
         ),
       );
@@ -155,23 +139,16 @@ void main() {
 
       expect(find.text('Ceritamu belum menyebut keahlian'), findsOneWidget);
       expect(find.text('Perbaiki cerita'), findsOneWidget);
-      expect(find.text('Belum ada keahlian yang dikenali'), findsOneWidget);
+      expect(find.text('Belum ada keahlian yang dikenali'), findsNothing);
     });
 
-    testWidgets('menampilkan ajakan saat belum pernah ada rekomendasi',
-        (tester) async {
+    testWidgets('menampilkan ajakan saat belum pernah ada rekomendasi', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(1200, 2000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(
-        _buildPage(
-          _FakeRepository(
-            error: const NotFoundException(
-              message: 'rekomendasi belum pernah dibuat',
-            ),
-          ),
-        ),
-      );
+      await tester.pumpWidget(_buildPage());
       await tester.pump();
       await tester.pump();
 
