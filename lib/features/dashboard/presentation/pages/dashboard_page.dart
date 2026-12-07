@@ -19,17 +19,18 @@ import '../widgets/dashboard_bottom_navbar.dart';
 import '../widgets/job_vacancy_card.dart';
 import '../widgets/student_jobs_tab.dart';
 
-class DashboardPage extends StatefulWidget {
+class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key, this.initialIndex = 0});
 
   final int initialIndex;
 
   @override
-  State<DashboardPage> createState() => _DashboardPageState();
+  ConsumerState<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class _DashboardPageState extends ConsumerState<DashboardPage> {
   late int _currentIndex;
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -45,32 +46,60 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          if (_currentIndex == 0)
-            _HomeTab(
-              onNavigateToJobs: () => _onTabSelected(1),
-              onNavigateToApplications: () => _onTabSelected(2),
-            )
-          else
-            const SizedBox.shrink(),
-          StudentJobsTab(active: _currentIndex == 1),
-          if (_currentIndex == 2)
-            const _ApplicationsTab()
-          else
-            const SizedBox.shrink(),
-          if (_currentIndex == 3)
-            const _ProfileTab()
-          else
-            const SizedBox.shrink(),
-        ],
-      ),
-      bottomNavigationBar: DashboardBottomNavbar(
-        currentIndex: _currentIndex,
-        onTap: _onTabSelected,
+    ref.listen(recommendationControllerProvider, (previous, next) {
+      final messenger = _messenger.currentState;
+      if (messenger == null) return;
+      if (next.isLoading || (!next.hasError && next.value == null)) {
+        messenger.removeCurrentSnackBar();
+        return;
+      }
+      if (previous?.isLoading != true ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            next.hasError ? 'Analisis gagal.' : 'Analisis selesai.',
+          ),
+          action: SnackBarAction(
+            label: next.hasError ? 'Lihat detail' : 'Lihat hasil',
+            onPressed: () {
+              if (context.mounted) context.push(AppRoutePaths.recommendation);
+            },
+          ),
+        ),
+      );
+    });
+    return ScaffoldMessenger(
+      key: _messenger,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        body: IndexedStack(
+          index: _currentIndex,
+          children: [
+            if (_currentIndex == 0)
+              _HomeTab(
+                onNavigateToJobs: () => _onTabSelected(1),
+                onNavigateToApplications: () => _onTabSelected(2),
+              )
+            else
+              const SizedBox.shrink(),
+            StudentJobsTab(active: _currentIndex == 1),
+            if (_currentIndex == 2)
+              const _ApplicationsTab()
+            else
+              const SizedBox.shrink(),
+            if (_currentIndex == 3)
+              const _ProfileTab()
+            else
+              const SizedBox.shrink(),
+          ],
+        ),
+        bottomNavigationBar: DashboardBottomNavbar(
+          currentIndex: _currentIndex,
+          onTap: _onTabSelected,
+        ),
       ),
     );
   }
@@ -97,7 +126,20 @@ class _HomeTab extends ConsumerWidget {
     final scores = ref.watch(studentMatchScoresProvider);
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
-      appBar: const DashboardHomeAppBar(),
+      appBar: DashboardHomeAppBar(
+        actions: [
+          IconButton(
+            tooltip: 'Notifikasi',
+            onPressed: () => context.push(AppRoutePaths.studentNotifications),
+            icon: Badge(
+              isLabelVisible:
+                  recommendation.hasError ||
+                  recommendation.asData?.value != null,
+              child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () async {
           await Future.wait([

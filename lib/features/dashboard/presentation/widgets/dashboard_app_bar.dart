@@ -3,15 +3,18 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// Simple, compact app bar for the Home (Beranda) tab.
 /// Clean white surface with subtle bottom border, no heavy or unnecessary assets.
-class DashboardHomeAppBar extends StatelessWidget implements PreferredSizeWidget {
+class DashboardHomeAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
   const DashboardHomeAppBar({
     super.key,
     this.title = 'Halo, Mahasiswa 👋',
     this.subtitle = 'Siap temukan karir IT impianmu?',
+    this.actions,
   });
 
   final String title;
   final String subtitle;
+  final List<Widget>? actions;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight + 1);
@@ -23,6 +26,7 @@ class DashboardHomeAppBar extends StatelessWidget implements PreferredSizeWidget
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       titleSpacing: 20,
+      actions: actions,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -47,22 +51,16 @@ class DashboardHomeAppBar extends StatelessWidget implements PreferredSizeWidget
       ),
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
-        child: Container(
-          color: const Color(0xFFE2E8F0),
-          height: 1,
-        ),
+        child: Container(color: const Color(0xFFE2E8F0), height: 1),
       ),
     );
   }
 }
 
 /// Simple, compact app bar for dashboard sub-tabs (Lowongan, Lamaran, Profil).
-class DashboardTabAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const DashboardTabAppBar({
-    super.key,
-    required this.title,
-    this.actions,
-  });
+class DashboardTabAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const DashboardTabAppBar({super.key, required this.title, this.actions});
 
   final String title;
   final List<Widget>? actions;
@@ -88,10 +86,7 @@ class DashboardTabAppBar extends StatelessWidget implements PreferredSizeWidget 
       actions: actions,
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
-        child: Container(
-          color: const Color(0xFFE2E8F0),
-          height: 1,
-        ),
+        child: Container(color: const Color(0xFFE2E8F0), height: 1),
       ),
     );
   }

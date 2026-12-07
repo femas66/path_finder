@@ -27,7 +27,7 @@ class MlStateView<T> extends StatelessWidget {
     required this.state,
     required this.dataBuilder,
     this.onRetry,
-    this.onCancel,
+    this.onLeave,
     this.loadingView,
   });
 
@@ -37,8 +37,8 @@ class MlStateView<T> extends StatelessWidget {
   /// Dipanggil dari tombol "Coba Lagi" saat analisis gagal.
   final VoidCallback? onRetry;
 
-  /// Diteruskan ke tombol "Batalkan" pada tampilan loading.
-  final VoidCallback? onCancel;
+  /// Diteruskan ke tombol "Kembali ke Beranda" pada tampilan loading.
+  final VoidCallback? onLeave;
 
   /// Ganti tampilan loading default jika butuh teks/tahap berbeda.
   final Widget? loadingView;
@@ -47,7 +47,7 @@ class MlStateView<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     // Saat refresh/retry, tetap tampilkan loading ML (bukan hasil/error lama).
     if (state.isLoading) {
-      return loadingView ?? MlProcessingView(onCancel: onCancel);
+      return loadingView ?? MlProcessingView(onLeave: onLeave);
     }
 
     if (state.hasError) {
@@ -63,7 +63,7 @@ class MlStateView<T> extends StatelessWidget {
       return dataBuilder(context, state.requireValue);
     }
 
-    return loadingView ?? MlProcessingView(onCancel: onCancel);
+    return loadingView ?? MlProcessingView(onLeave: onLeave);
   }
 
   IconData _iconFor(AppException exception) => switch (exception) {

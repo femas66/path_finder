@@ -9,110 +9,163 @@ import 'package:path_finder/features/recommendation/domain/recommendation_reposi
 import 'package:path_finder/features/recommendation/presentation/pages/recommendation_processing_page.dart';
 import 'package:path_finder/features/recommendation/presentation/providers/recommendation_providers.dart';
 
-/// Repository palsu yang tidak pernah selesai, sehingga halaman tetap berada
-/// pada keadaan "sedang menganalisis" selama pengujian.
-///
-/// [finish] dipanggil di akhir setiap pengujian agar timer timeout pada
-/// controller ikut berhenti (Flutter test gagal bila masih ada timer aktif).
-class _PendingRepository implements RecommendationRepository {
-  final Completer<Recommendation> _completer = Completer<Recommendation>();
+import 'package:path_finder/app/router.dart';
+import 'package:path_finder/core/errors/app_exception.dart';
+import 'package:path_finder/features/auth/domain/entities/auth_session.dart';
+import 'package:path_finder/features/auth/domain/entities/auth_user.dart';
+import 'package:path_finder/features/auth/presentation/providers/auth_controller.dart';
+import 'package:path_finder/features/dashboard/presentation/pages/student_notifications_page.dart';
+import 'package:path_finder/features/recommendation/presentation/providers/recommendation_controller.dart';
+
+class _Auth extends AuthController {
+  @override
+  AuthSession build() => _session('user-1');
+
+  void switchAccount() => state = AsyncData(_session('user-2'));
+
+  AuthSession _session(String id) => AuthSession(
+    token: id,
+    user: AuthUser(id: id, name: '', email: '', role: 'mahasiswa'),
+  );
+}
+
+class _Repository implements RecommendationRepository {
+  final requests = <Completer<Recommendation>>[];
 
   @override
-  Future<Recommendation> generate({required DateTime consentAt}) =>
-      _completer.future;
-
-  void finish() {
-    if (!_completer.isCompleted) {
-      _completer.complete(
-        const Recommendation(
-          id: 'rec-1',
-          studentId: 'user-1',
-          storyId: 'story-1',
-          generatedAt: null,
-        ),
-      );
-    }
+  Future<Recommendation> generate({required DateTime consentAt}) {
+    final request = Completer<Recommendation>();
+    requests.add(request);
+    return request.future;
   }
 }
 
-Widget _buildRoutedApp(_PendingRepository repository) {
-  final router = GoRouter(
-    initialLocation: '/processing',
-    routes: [
-      GoRoute(
-        path: '/processing',
-        builder: (context, state) =>
-            RecommendationProcessingPage(consentAt: DateTime.utc(2026)),
-      ),
-      GoRoute(
-        path: '/story',
-        builder: (context, state) =>
-            const Scaffold(body: Text('halaman cerita')),
-      ),
-    ],
-  );
-
-  return ProviderScope(
-    overrides: [recommendationRepositoryProvider.overrideWithValue(repository)],
-    child: MaterialApp.router(routerConfig: router),
-  );
-}
+const _result = Recommendation(
+  id: 'rec-1',
+  studentId: 'user-1',
+  storyId: 'story-1',
+  generatedAt: null,
+);
 
 void main() {
-  group('RecommendationProcessingPage', () {
-    testWidgets('meminta konfirmasi sebelum membatalkan', (tester) async {
-      final repository = _PendingRepository();
-      await tester.pumpWidget(_buildRoutedApp(repository));
-      await tester.pump();
+  late _Repository repository;
+  late ProviderContainer container;
+  final consent = DateTime.utc(2026);
 
-      // Batal dari dialog: proses tetap berjalan.
-      await tester.ensureVisible(find.text('Batalkan'));
-      await tester.tap(find.text('Batalkan'));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Batalkan analisis?'), findsOneWidget);
-
-      await tester.tap(find.text('Lanjut Menunggu'));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Batalkan analisis?'), findsNothing);
-      expect(find.text('halaman cerita'), findsNothing);
-
-      // Konfirmasi: keluar dari halaman pemrosesan.
-      await tester.ensureVisible(find.text('Batalkan'));
-      await tester.tap(find.text('Batalkan'));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.text('Ya, Batalkan'));
-      await tester.pump(const Duration(milliseconds: 600));
-
-      expect(find.text('halaman cerita'), findsOneWidget);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      repository.finish();
-      await tester.pump();
-    });
-
-    testWidgets('tombol back sistem juga meminta konfirmasi', (tester) async {
-      final repository = _PendingRepository();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            recommendationRepositoryProvider.overrideWithValue(repository),
-          ],
-          child: MaterialApp(
-            home: RecommendationProcessingPage(consentAt: DateTime.utc(2026)),
+  Future<void> open(WidgetTester tester) async {
+    repository = _Repository();
+    container = ProviderContainer.test(
+      overrides: [
+        authControllerProvider.overrideWith(_Auth.new),
+        recommendationRepositoryProvider.overrideWithValue(repository),
+      ],
+    );
+    final router = GoRouter(
+      initialLocation: AppRoutePaths.recommendationProcessing,
+      routes: [
+        GoRoute(
+          path: AppRoutePaths.recommendationProcessing,
+          builder: (_, _) => RecommendationProcessingPage(consentAt: consent),
+        ),
+        GoRoute(
+          path: AppRoutePaths.dashboard,
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push(AppRoutePaths.studentNotifications),
+              child: const Text('Buka notifikasi'),
+            ),
           ),
         ),
+        GoRoute(
+          path: AppRoutePaths.studentNotifications,
+          builder: (_, _) => const StudentNotificationsPage(),
+        ),
+        GoRoute(
+          path: AppRoutePaths.recommendation,
+          builder: (_, _) => const Scaffold(body: Text('Halaman hasil')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pump();
+  }
+
+  Future<void> inbox(WidgetTester tester) async {
+    await tester.tap(find.text('Buka notifikasi'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'leave retains one request; completion opens results from inbox',
+    (tester) async {
+      await open(tester);
+      await tester.ensureVisible(find.text('Kembali ke Beranda'));
+      await tester.tap(find.text('Kembali ke Beranda'));
+      await tester.pumpAndSettle();
+      await inbox(tester);
+      expect(find.text('Analisis sedang berjalan'), findsOneWidget);
+      expect(find.text('Analisis selesai'), findsNothing);
+      expect(
+        await container
+            .read(recommendationControllerProvider.notifier)
+            .generate(consentAt: consent),
+        isNull,
       );
-      await tester.pump();
+      repository.requests.single.complete(_result);
+      await tester.pumpAndSettle();
+      expect(find.text('Analisis selesai'), findsOneWidget);
+      await tester.tap(find.text('Analisis selesai'));
+      await tester.pumpAndSettle();
+      expect(find.text('Halaman hasil'), findsOneWidget);
+    },
+  );
 
-      final dynamic widgetsAppState = tester.state(find.byType(WidgetsApp));
-      await widgetsAppState.didPopRoute();
-      await tester.pump(const Duration(milliseconds: 400));
+  testWidgets('system back leaves; failure remains actionable in inbox', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    repository.requests.single.completeError(
+      const ServerException(message: 'Gagal'),
+    );
+    await tester.pumpAndSettle();
+    await inbox(tester);
+    expect(find.text('Analisis gagal'), findsOneWidget);
+    await tester.tap(find.text('Analisis gagal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Halaman hasil'), findsOneWidget);
+    final retry = container
+        .read(recommendationControllerProvider.notifier)
+        .generate(consentAt: consent);
+    repository.requests.last.complete(_result);
+    expect(await retry, _result);
+  });
 
-      expect(find.text('Batalkan analisis?'), findsOneWidget);
+  testWidgets('staying on processing opens results automatically', (
+    tester,
+  ) async {
+    await open(tester);
+    repository.requests.single.complete(_result);
+    await tester.pumpAndSettle();
+    expect(find.text('Halaman hasil'), findsOneWidget);
+  });
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      repository.finish();
-      await tester.pump();
-    });
+  testWidgets('account switch discards late completion', (tester) async {
+    await open(tester);
+    await tester.ensureVisible(find.text('Kembali ke Beranda'));
+    await tester.tap(find.text('Kembali ke Beranda'));
+    await tester.pumpAndSettle();
+    (container.read(authControllerProvider.notifier) as _Auth).switchAccount();
+    repository.requests.single.complete(_result);
+    await tester.pumpAndSettle();
+    await inbox(tester);
+    expect(find.text('Belum ada notifikasi.'), findsOneWidget);
   });
 }

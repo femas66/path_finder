@@ -18,7 +18,7 @@ const Color _surfaceTint = Color(0xFFF0F5FA);
 ///
 /// Menampilkan animasi, daftar tahap pemrosesan yang maju berdasarkan waktu,
 /// progress bar, tips yang berganti, peringatan jika proses lebih lama
-/// dari biasanya, dan tombol batal (opsional).
+/// dari biasanya, dan tombol kembali (opsional).
 ///
 /// Tahap terakhir tidak pernah ditandai selesai sampai [isCompleted] bernilai
 /// `true`, sehingga UI tidak pernah "mendahului" backend.
@@ -35,7 +35,7 @@ class MlProcessingView extends StatefulWidget {
     this.tipInterval = const Duration(seconds: 5),
     this.slowThreshold = const Duration(seconds: 12),
     this.isCompleted = false,
-    this.onCancel,
+    this.onLeave,
   });
 
   final String title;
@@ -55,8 +55,8 @@ class MlProcessingView extends StatefulWidget {
   /// `true` saat backend sudah mengembalikan hasil: semua tahap ditandai selesai.
   final bool isCompleted;
 
-  /// Dipanggil saat user menekan tombol "Batalkan". Tombol disembunyikan jika `null`.
-  final VoidCallback? onCancel;
+  /// Dipanggil saat user menekan tombol "Kembali ke Beranda". Tombol disembunyikan jika `null`.
+  final VoidCallback? onLeave;
 
   @override
   State<MlProcessingView> createState() => _MlProcessingViewState();
@@ -74,8 +74,7 @@ class _MlProcessingViewState extends State<MlProcessingView>
   bool _isSlow = false;
   bool _reduceMotion = false;
 
-  int get _lastIndex =>
-      widget.stages.isEmpty ? 0 : widget.stages.length - 1;
+  int get _lastIndex => widget.stages.isEmpty ? 0 : widget.stages.length - 1;
 
   @override
   void initState() {
@@ -189,8 +188,7 @@ class _MlProcessingViewState extends State<MlProcessingView>
         : stages[completed ? _lastIndex : _activeIndex];
 
     // Tidak pernah mencapai 100% sebelum backend benar-benar selesai.
-    final progress =
-        completed ? 1.0 : (_activeIndex + 1) / (stages.length + 1);
+    final progress = completed ? 1.0 : (_activeIndex + 1) / (stages.length + 1);
 
     final headline = completed ? 'Analisis selesai' : widget.title;
     final description = completed
@@ -263,16 +261,20 @@ class _MlProcessingViewState extends State<MlProcessingView>
                     tipKey: _tipIndex,
                   ),
                 ],
-                if (widget.onCancel != null && !completed) ...[
+                if (widget.onLeave != null && !completed) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'Analisis tetap berjalan. Cek Notifikasi untuk hasil selama aplikasi tetap berjalan.',
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodyMedium?.copyWith(color: _textBody),
+                  ),
                   const SizedBox(height: 12),
                   Center(
                     child: TextButton.icon(
-                      onPressed: widget.onCancel,
-                      style: TextButton.styleFrom(
-                        foregroundColor: _textMuted,
-                      ),
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      label: const Text('Batalkan'),
+                      onPressed: widget.onLeave,
+                      style: TextButton.styleFrom(foregroundColor: _textMuted),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: const Text('Kembali ke Beranda'),
                     ),
                   ),
                 ],
@@ -517,47 +519,47 @@ class _StageIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget child = switch (status) {
       _StageStatus.done => Container(
-          key: const ValueKey('done'),
-          width: _size,
-          height: _size,
-          decoration: const BoxDecoration(
-            color: _success,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+        key: const ValueKey('done'),
+        width: _size,
+        height: _size,
+        decoration: const BoxDecoration(
+          color: _success,
+          shape: BoxShape.circle,
         ),
+        child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+      ),
       _StageStatus.active => Container(
-          key: const ValueKey('active'),
-          width: _size,
-          height: _size,
-          padding: const EdgeInsets.all(6),
-          decoration: const BoxDecoration(
-            color: Color(0xFFEFF6FF),
-            shape: BoxShape.circle,
-          ),
-          child: const CircularProgressIndicator(
-            strokeWidth: 2.5,
-            valueColor: AlwaysStoppedAnimation<Color>(_primary),
-          ),
+        key: const ValueKey('active'),
+        width: _size,
+        height: _size,
+        padding: const EdgeInsets.all(6),
+        decoration: const BoxDecoration(
+          color: Color(0xFFEFF6FF),
+          shape: BoxShape.circle,
         ),
+        child: const CircularProgressIndicator(
+          strokeWidth: 2.5,
+          valueColor: AlwaysStoppedAnimation<Color>(_primary),
+        ),
+      ),
       _StageStatus.pending => Container(
-          key: const ValueKey('pending'),
-          width: _size,
-          height: _size,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: _border, width: 1.5),
-          ),
-          child: Text(
-            '$number',
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _textDisabled,
-            ),
+        key: const ValueKey('pending'),
+        width: _size,
+        height: _size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: _border, width: 1.5),
+        ),
+        child: Text(
+          '$number',
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: _textDisabled,
           ),
         ),
+      ),
     };
 
     return AnimatedSwitcher(
@@ -594,10 +596,8 @@ class _SlowNotice extends StatelessWidget {
             child: Text(
               'Proses ini memakan waktu lebih lama dari biasanya. '
               'Mohon tunggu sebentar, kami masih bekerja.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF92400E),
-                    height: 1.4,
-                  ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: const Color(0xFF92400E), height: 1.4),
             ),
           ),
         ],
@@ -625,7 +625,11 @@ class _TipCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lightbulb_outline_rounded, size: 20, color: _primary),
+          const Icon(
+            Icons.lightbulb_outline_rounded,
+            size: 20,
+            color: _primary,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
