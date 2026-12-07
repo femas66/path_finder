@@ -65,9 +65,9 @@ class DashboardBottomNavbar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 64,
+        child: IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: List.generate(items.length, (index) {
               final item = items[index];
               final isSelected = currentIndex == index;
@@ -77,7 +77,10 @@ class DashboardBottomNavbar extends StatelessWidget {
                   onTap: () => onTap(index),
                   splashColor: colors.primary.withValues(alpha: 0.1),
                   highlightColor: Colors.transparent,
-                  child: Center(
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 64),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    alignment: Alignment.center,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -97,6 +100,7 @@ class DashboardBottomNavbar extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           item.label,
+                          textAlign: TextAlign.center,
                           style: GoogleFonts.sen(
                             fontSize: 11,
                             fontWeight: isSelected

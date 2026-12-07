@@ -529,64 +529,223 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: const DashboardTabAppBar(title: 'Profil Mahasiswa'),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        ref
-            .watch(studentProfileProvider)
-            .when(
-              loading: StudentLoading.new,
-              error: (error, _) => StudentRetry(
-                error: error,
-                onRetry: () => ref.invalidate(studentProfileProvider),
-              ),
-              data: (profile) => Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        profile.name,
-                        style: Theme.of(context).textTheme.titleMedium,
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: const DashboardTabAppBar(title: 'Profil Mahasiswa'),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                ref
+                    .watch(studentProfileProvider)
+                    .when(
+                      loading: StudentLoading.new,
+                      error: (error, _) => StudentRetry(
+                        error: error,
+                        onRetry: () => ref.invalidate(studentProfileProvider),
                       ),
-                      Text(profile.email),
-                      if (profile.nim.isNotEmpty) Text('NIM: ${profile.nim}'),
-                      if (profile.location.isNotEmpty) Text(profile.location),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Foto profil: ${profile.picture.isEmpty ? 'Belum diisi' : 'Tersedia'}',
-                      ),
-                      Text(
-                        'CV: ${profile.cv.isEmpty ? 'Belum diisi' : 'Tersedia'}',
-                      ),
-                      Text(
-                        'Portofolio: ${profile.portfolio.isEmpty ? 'Belum diisi' : 'Tersedia'}',
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            context.push(AppRoutePaths.studentProfile),
-                        child: const Text('Edit Profil, CV & Portofolio'),
-                      ),
-                    ],
+                      data: (profile) => _ProfileDetails(profile: profile),
+                    ),
+                const SizedBox(height: 16),
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
+                  leading: const Icon(Icons.history_edu_rounded),
+                  title: const Text('Cerita & Rekomendasi'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  textColor: colors.onSurfaceVariant,
+                  iconColor: colors.onSurfaceVariant,
+                  onTap: () => context.push(AppRoutePaths.recommendation),
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: _loggingOut ? null : _logout,
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.onSurfaceVariant,
+                    minimumSize: const Size(48, 48),
+                  ),
+                  icon: const Icon(Icons.logout_rounded),
+                  label: Text(
+                    _loggingOut ? 'Sedang keluar…' : 'Keluar dari Akun',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileDetails extends StatelessWidget {
+  const _ProfileDetails({required this.profile});
+
+  final StudentProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final name = profile.name.trim();
+    final initials = name.isEmpty
+        ? ''
+        : name
+              .split(RegExp(r'\s+'))
+              .take(2)
+              .map(
+                (part) => part.characters.first.toUpperCase().characters.first,
+              )
+              .join();
+    final links = [
+      (Icons.image_outlined, 'Foto profil', profile.picture),
+      (Icons.description_outlined, 'CV', profile.cv),
+      (Icons.folder_outlined, 'Portofolio', profile.portfolio),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card.outlined(
+          margin: EdgeInsets.zero,
+          color: colors.surfaceContainerLowest,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    // ponytail: initials only until a trusted image source exists.
+                    ExcludeSemantics(
+                      child: CircleAvatar(
+                        radius: 32,
+                        backgroundColor: colors.primaryContainer,
+                        foregroundColor: colors.onPrimaryContainer,
+                        child: initials.isEmpty
+                            ? const Icon(Icons.person_outline_rounded)
+                            : Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    initials,
+                                    style: theme.textTheme.titleLarge?.copyWith(
+                                      color: colors.onPrimaryContainer,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          name.isEmpty ? 'Nama belum diisi' : name,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Divider(height: 1),
+                for (final (label, value) in [
+                  ('Email', profile.email),
+                  ('NIM', profile.nim),
+                  ('Lokasi', profile.location),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: MergeSemantics(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            label,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          Text(
+                            value.trim().isEmpty ? 'Belum diisi' : value,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => context.push(AppRoutePaths.studentProfile),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Edit Profil'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Semantics(
+          header: true,
+          child: Text(
+            'Kelengkapan Profil',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final (icon, label, value) in links) ...[
+          const Divider(height: 1),
+          MergeSemantics(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 20, color: colors.onSurfaceVariant),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(label, style: theme.textTheme.bodyMedium),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        value.isEmpty ? 'Belum diisi' : 'Tautan tersimpan',
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: value.isEmpty
+                              ? colors.onSurfaceVariant
+                              : colors.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-        ListTile(
-          leading: const Icon(Icons.history_edu_rounded),
-          title: const Text('Cerita & Rekomendasi'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.push(AppRoutePaths.recommendation),
-        ),
-        OutlinedButton.icon(
-          onPressed: _loggingOut ? null : _logout,
-          icon: const Icon(Icons.logout_rounded),
-          label: const Text('Keluar dari Akun'),
-        ),
+          ),
+        ],
+        const Divider(height: 1),
       ],
-    ),
-  );
+    );
+  }
 }
