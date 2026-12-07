@@ -122,29 +122,20 @@ class _StoryFormState extends ConsumerState<_StoryForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleSpacing: 0,
         leading: IconButton(
           onPressed: _isSubmitting ? null : _goBack,
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 18,
-            color: Color(0xFF0F172A),
-          ),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
           tooltip: 'Kembali',
         ),
         title: Text(
           'Cerita Diri',
-          style: GoogleFonts.sen(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: const Color(0xFF0F172A),
-          ),
+          style: GoogleFonts.sen(fontSize: 16, fontWeight: FontWeight.bold),
         ),
       ),
       body: PopScope(canPop: !_isSubmitting, child: _buildForm()),
@@ -188,6 +179,7 @@ class _StoryFormState extends ConsumerState<_StoryForm> {
   );
 
   Widget _buildHeader() {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -219,7 +211,7 @@ class _StoryFormState extends ConsumerState<_StoryForm> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
           decoration: BoxDecoration(
-            color: const Color(0xFF2373F4).withValues(alpha: 0.08),
+            color: colors.primaryContainer,
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
@@ -228,7 +220,7 @@ class _StoryFormState extends ConsumerState<_StoryForm> {
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.5,
-              color: const Color(0xFF2373F4),
+              color: colors.onPrimaryContainer,
             ),
           ),
         ),
@@ -240,7 +232,6 @@ class _StoryFormState extends ConsumerState<_StoryForm> {
             fontWeight: FontWeight.bold,
             height: 1.25,
             letterSpacing: -0.4,
-            color: const Color(0xFF0F172A),
           ),
         ),
         const SizedBox(height: 6),
@@ -250,7 +241,7 @@ class _StoryFormState extends ConsumerState<_StoryForm> {
           style: GoogleFonts.sen(
             fontSize: 13.5,
             height: 1.55,
-            color: const Color(0xFF64748B),
+            color: colors.onSurfaceVariant,
           ),
         ),
       ],
@@ -334,24 +325,21 @@ class _StoryFormState extends ConsumerState<_StoryForm> {
   }
 
   Widget _buildFieldLabel() {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
           Text(
             'Cerita kamu',
-            style: GoogleFonts.sen(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF32343E),
-            ),
+            style: GoogleFonts.sen(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           Text(
             ' *',
             style: GoogleFonts.sen(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFFDC2626),
+              color: colors.error,
             ),
           ),
         ],
@@ -360,16 +348,15 @@ class _StoryFormState extends ConsumerState<_StoryForm> {
   }
 
   Widget _buildSubmitButton() {
+    final colors = Theme.of(context).colorScheme;
     final analyzing = ref.watch(recommendationControllerProvider).isLoading;
     return SizedBox(
       height: 52,
       child: ElevatedButton(
         onPressed: _isSubmitting || analyzing ? null : _submit,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF2373F4),
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFF9CBEF9),
-          disabledForegroundColor: Colors.white,
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
           elevation: 0,
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
@@ -380,12 +367,12 @@ class _StoryFormState extends ConsumerState<_StoryForm> {
             ? Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(width: 10),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../../../recommendation/presentation/providers/recommendation_controller.dart';
@@ -74,7 +75,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     return ScaffoldMessenger(
       key: _messenger,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
         body: IndexedStack(
           index: _currentIndex,
           children: [
@@ -154,7 +154,6 @@ class _HomeTab extends ConsumerWidget {
             ),
     );
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       appBar: DashboardHomeAppBar(
         actions: [
           IconButton(
@@ -188,6 +187,7 @@ class _HomeTab extends ConsumerWidget {
             if (applicationSummary != null) ...[
               const SizedBox(height: 24),
               _buildSectionHeader(
+                context,
                 title: 'Status Lamaran Terkini',
                 actionText: 'Lihat Semua',
                 onAction: onNavigateToApplications,
@@ -197,6 +197,7 @@ class _HomeTab extends ConsumerWidget {
             if (recommendationSummary != null) ...[
               const SizedBox(height: 24),
               _buildSectionHeader(
+                context,
                 title: 'Rekomendasi Lowongan Untukmu',
                 actionText: 'Lihat Analisis',
                 onAction: () => context.push(AppRoutePaths.recommendation),
@@ -205,6 +206,7 @@ class _HomeTab extends ConsumerWidget {
             ],
             const SizedBox(height: 24),
             _buildSectionHeader(
+              context,
               title: 'Lowongan Aktif',
               actionText: 'Eksplorasi',
               onAction: onNavigateToJobs,
@@ -276,7 +278,7 @@ class _HomeTab extends ConsumerWidget {
                         vertical: 3.5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2373F4).withValues(alpha: 0.08),
+                        color: const Color(0xFFDBEAFE),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -285,7 +287,7 @@ class _HomeTab extends ConsumerWidget {
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
-                          color: const Color(0xFF2373F4),
+                          color: const Color(0xFF1E3A8A),
                         ),
                       ),
                     ),
@@ -321,7 +323,7 @@ class _HomeTab extends ConsumerWidget {
                   child: ElevatedButton(
                     onPressed: () => context.go(AppRoutePaths.story),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2373F4),
+                      backgroundColor: AppTheme.lightTheme.colorScheme.primary,
                       foregroundColor: Colors.white,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
@@ -360,7 +362,8 @@ class _HomeTab extends ConsumerWidget {
     );
   }
 
-  Widget _buildSectionHeader({
+  Widget _buildSectionHeader(
+    BuildContext context, {
     required String title,
     required String actionText,
     required VoidCallback onAction,
@@ -373,7 +376,7 @@ class _HomeTab extends ConsumerWidget {
             style: GoogleFonts.sen(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFF121223),
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -416,7 +419,6 @@ class _ApplicationsTabState extends ConsumerState<_ApplicationsTab> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF8FAFC),
     appBar: const DashboardTabAppBar(title: 'Status Lamaran'),
     body: ref
         .watch(studentApplicationsProvider)
@@ -519,7 +521,6 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF8FAFC),
     appBar: const DashboardTabAppBar(title: 'Profil Mahasiswa'),
     body: ListView(
       padding: const EdgeInsets.all(16),

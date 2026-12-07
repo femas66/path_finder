@@ -56,7 +56,7 @@ class RecommendationFailureView extends StatelessWidget {
     final retryLabel = error == null ? 'Buka rekomendasi' : 'Coba lagi';
 
     return ColoredBox(
-      color: colors.surface,
+      color: theme.scaffoldBackgroundColor,
       child: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),

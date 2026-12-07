@@ -10,12 +10,7 @@ import '../../../../app/router.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../providers/auth_controller.dart';
 
-enum ForgotPasswordStep {
-  email,
-  otp,
-  newPassword,
-  completed,
-}
+enum ForgotPasswordStep { email, otp, newPassword, completed }
 
 class ForgotPasswordForm extends ConsumerStatefulWidget {
   const ForgotPasswordForm({
@@ -45,10 +40,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
     6,
     (_) => TextEditingController(),
   );
-  final List<FocusNode> _otpFocusNodes = List.generate(
-    6,
-    (_) => FocusNode(),
-  );
+  final List<FocusNode> _otpFocusNodes = List.generate(6, (_) => FocusNode());
 
   bool _isNewPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
@@ -272,7 +264,9 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
     });
 
     try {
-      await ref.read(authControllerProvider.notifier).resetPassword(
+      await ref
+          .read(authControllerProvider.notifier)
+          .resetPassword(
             email: email,
             code: _verifiedCode,
             password: newPassword,
@@ -339,7 +333,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
               hintText: 'testing@gmail.com',
               hintStyle: const TextStyle(
                 fontSize: 14,
-                color: Color(0xFFA0A5BA),
+                color: Color(0xFF475569),
               ),
               filled: true,
               fillColor: const Color(0xFFF0F5FA),
@@ -484,9 +478,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
           decoration: BoxDecoration(
             color: const Color(0xFFEFF6FF),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: const Color(0xFFBFDBFE),
-            ),
+            border: Border.all(color: const Color(0xFFBFDBFE)),
           ),
           child: Row(
             children: [
@@ -560,9 +552,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF0F172A),
                   ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
                     counterText: '',
                     filled: true,
@@ -622,7 +612,9 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
               ),
             ),
             GestureDetector(
-              onTap: (_cooldownSeconds == 0 && !_isLoading) ? _resendCode : null,
+              onTap: (_cooldownSeconds == 0 && !_isLoading)
+                  ? _resendCode
+                  : null,
               child: Text(
                 _cooldownSeconds > 0
                     ? 'Kirim ulang (${_cooldownSeconds}s)'
@@ -699,7 +691,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
               hintText: 'Minimal 6 karakter',
               hintStyle: const TextStyle(
                 fontSize: 14,
-                color: Color(0xFFA0A5BA),
+                color: Color(0xFF475569),
               ),
               suffixIcon: IconButton(
                 icon: Icon(
@@ -785,7 +777,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
               hintText: 'Ulangi password baru',
               hintStyle: const TextStyle(
                 fontSize: 14,
-                color: Color(0xFFA0A5BA),
+                color: Color(0xFF475569),
               ),
               suffixIcon: IconButton(
                 icon: Icon(

@@ -78,7 +78,6 @@ class _RecommendationProcessingPageState
         if (!didPop) _leave();
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
         body: SafeArea(
           child: hasError
               ? RecommendationFailureView(

@@ -64,15 +64,9 @@ class _CompanyDashboardPageState extends State<CompanyDashboardPage> {
   @override
   Widget build(BuildContext context) {
     // ponytail: Keep this portal light until its fixed surfaces support dark mode.
-    final theme = AppTheme.lightTheme;
     return Theme(
-      data: theme.copyWith(
-        colorScheme: theme.colorScheme.copyWith(
-          primary: const Color(0xFF206BDF),
-        ),
-      ),
+      data: AppTheme.lightTheme,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
         appBar: CompanyAppBar(
           companyName: _companyProfile.companyName,
           onNotificationTap: () =>

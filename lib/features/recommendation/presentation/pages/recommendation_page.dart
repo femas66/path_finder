@@ -9,7 +9,7 @@ import '../widgets/ml_processing_view.dart';
 import '../widgets/recommendation_failure_view.dart';
 import '../widgets/recommendation_card.dart';
 
-const Color _primary = Color(0xFF2373F4);
+const Color _primary = Color(0xFF1D4ED8);
 const Color _warning = Color(0xFFF59E0B);
 const Color _textDark = Color(0xFF0F172A);
 const Color _textMuted = Color(0xFF64748B);
@@ -52,7 +52,6 @@ class RecommendationPage extends ConsumerWidget {
     final state = ref.watch(recommendationControllerProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         leading: BackButton(
           onPressed: () {
@@ -63,22 +62,15 @@ class RecommendationPage extends ConsumerWidget {
             }
           },
         ),
-        backgroundColor: _surface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
         title: const Text(
           'Rekomendasi untukmu',
-          style: TextStyle(
-            color: _textDark,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         actions: [
           IconButton(
             tooltip: 'Analisis ulang',
             onPressed: state.isLoading ? null : () => _reanalyze(context),
-            icon: const Icon(Icons.refresh_rounded, color: _textMuted),
+            icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
@@ -146,7 +138,11 @@ class RecommendationPage extends ConsumerWidget {
           Text(
             'Skor kecocokan dihitung dari keahlian yang kamu sebutkan '
             'dibandingkan syarat setiap lowongan.',
-            style: TextStyle(fontSize: 12, height: 1.5, color: _textMuted),
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ],
@@ -174,6 +170,7 @@ class _CatalogHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final score = topScore;
+    final colors = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,16 +183,15 @@ class _CatalogHeader extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: _textDark,
                 ),
               ),
             ),
             Text(
               '$count lowongan',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: _textMuted,
+                color: colors.onSurfaceVariant,
               ),
             ),
           ],
@@ -205,7 +201,11 @@ class _CatalogHeader extends StatelessWidget {
           score == null
               ? 'Diurutkan dari kecocokan tertinggi dengan ceritamu.'
               : 'Diurutkan dari kecocokan tertinggi — teratas $score%.',
-          style: const TextStyle(fontSize: 12, height: 1.4, color: _textMuted),
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: colors.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -332,7 +332,7 @@ class _IncompleteProfileCard extends StatelessWidget {
             label: const Text('Perbaiki cerita'),
             style: FilledButton.styleFrom(
               backgroundColor: _warning,
-              foregroundColor: Colors.white,
+              foregroundColor: const Color(0xFF422006),
             ),
           ),
         ],
@@ -348,35 +348,35 @@ class _EmptyRecommendation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: _surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _border),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         children: [
-          const Icon(Icons.psychology_alt_rounded, size: 44, color: _primary),
+          Icon(Icons.psychology_alt_rounded, size: 44, color: colors.primary),
           const SizedBox(height: 14),
           const Text(
             'Belum ada rekomendasi',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: _textDark,
-            ),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(
             'Belum ada hasil pada sesi ini. Buka Cerita Diri atau analisis ulang cerita terakhir.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, height: 1.6, color: _textMuted),
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.6,
+              color: colors.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 18),
           FilledButton(
             onPressed: onStart,
-            style: FilledButton.styleFrom(backgroundColor: _primary),
             child: const Text('Buka Cerita Diri'),
           ),
         ],

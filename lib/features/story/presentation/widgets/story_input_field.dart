@@ -54,6 +54,9 @@ class StoryInputField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -72,7 +75,7 @@ class StoryInputField extends StatelessWidget {
           style: GoogleFonts.sen(
             fontSize: 14,
             height: 1.6,
-            color: const Color(0xFF0F172A),
+            color: colors.onSurface,
           ),
           decoration: InputDecoration(
             hintText:
@@ -82,17 +85,17 @@ class StoryInputField extends StatelessWidget {
             hintStyle: GoogleFonts.sen(
               fontSize: 13.5,
               height: 1.5,
-              color: const Color(0xFFA0A5BA),
+              color: colors.onSurfaceVariant,
             ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: colors.surface,
             counterText: '',
             contentPadding: const EdgeInsets.all(16),
-            border: _border(const Color(0xFFE2E8F0)),
-            enabledBorder: _border(const Color(0xFFE2E8F0)),
-            focusedBorder: _border(const Color(0xFF2373F4), 1.5),
-            errorBorder: _border(const Color(0xFFDC2626)),
-            focusedErrorBorder: _border(const Color(0xFFDC2626), 1.5),
+            border: _border(colors.outline),
+            enabledBorder: _border(colors.outline),
+            focusedBorder: _border(colors.primary, 1.5),
+            errorBorder: _border(colors.error),
+            focusedErrorBorder: _border(colors.error, 1.5),
           ),
         ),
         const SizedBox(height: 8),
@@ -108,15 +111,15 @@ class StoryInputField extends StatelessWidget {
 
             final Color counterColor;
             if (isTooLong) {
-              counterColor = const Color(0xFFDC2626);
+              counterColor = colors.error;
             } else if (isNearLimit) {
-              counterColor = const Color(0xFFD97706);
-            } else if (length == 0) {
-              counterColor = const Color(0xFF94A3B8);
+              counterColor = isDark
+                  ? const Color(0xFFFCD34D)
+                  : const Color(0xFF92400E);
             } else if (isTooShort) {
-              counterColor = const Color(0xFF64748B);
+              counterColor = colors.onSurfaceVariant;
             } else {
-              counterColor = const Color(0xFF059669);
+              counterColor = colors.tertiary;
             }
 
             return Row(

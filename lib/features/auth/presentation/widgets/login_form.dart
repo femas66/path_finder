@@ -136,7 +136,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               hintText: 'testing@gmail.com',
               hintStyle: const TextStyle(
                 fontSize: 14,
-                color: Color(0xFFA0A5BA), // Slate 400
+                color: Color(0xFF475569),
               ),
               filled: true,
               fillColor: const Color(0xFFF0F5FA),
@@ -208,7 +208,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
               hintText: 'juragansengon88',
               hintStyle: const TextStyle(
                 fontSize: 14,
-                color: Color(0xFFA0A5BA), // Slate 400
+                color: Color(0xFF475569),
               ),
               suffixIcon: IconButton(
                 icon: Icon(

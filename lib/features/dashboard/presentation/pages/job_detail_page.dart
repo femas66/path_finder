@@ -169,25 +169,18 @@ class _JobDetailPageState extends ConsumerState<JobDetailPage> {
     final provider = studentJobProvider(widget.jobId);
     final state = ref.watch(provider);
     final scores = ref.watch(studentMatchScoresProvider);
+    final colors = Theme.of(context).colorScheme;
     return PopScope(
       canPop: !_posting,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
         appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
           title: Text(
             'Detail Magang',
-            style: GoogleFonts.sen(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF0F172A),
-            ),
+            style: GoogleFonts.sen(fontSize: 17, fontWeight: FontWeight.bold),
           ),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(1),
-            child: Container(color: const Color(0xFFE2E8F0), height: 1),
+            child: Container(color: colors.outlineVariant, height: 1),
           ),
         ),
         body: state.when(
@@ -241,7 +234,10 @@ class _JobDetailPageState extends ConsumerState<JobDetailPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (job.requirements.isEmpty)
-              Text('Tidak dicantumkan.', style: GoogleFonts.sen()),
+              Text(
+                'Tidak dicantumkan.',
+                style: GoogleFonts.sen(color: const Color(0xFF334155)),
+              ),
             for (var i = 0; i < job.requirements.length; i++) ...[
               _RequirementRow(text: job.requirements[i]),
               if (i < job.requirements.length - 1) const SizedBox(height: 10),
