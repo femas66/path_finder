@@ -443,49 +443,58 @@ class _ApplicationsTabState extends ConsumerState<_ApplicationsTab> {
                   // The provider renders the error.
                 }
               },
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(
-                    'Riwayat Lamaran',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      for (final entry in {null: 'Semua', ..._statuses}.entries)
-                        ChoiceChip(
-                          label: Text(
-                            '${entry.value} (${items.where((item) => entry.key == null || item.status == entry.key).length})',
-                          ),
-                          selected: _filter == entry.key,
-                          onSelected: (selected) => setState(
-                            () => _filter = selected ? entry.key : null,
-                          ),
+              child: items.isEmpty
+                  ? const CustomScrollView(
+                      physics: AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(child: Text('Belum ada lamaran')),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  if (filtered.isEmpty)
-                    Text(
-                      _filter == null
-                          ? 'Belum ada lamaran.'
-                          : 'Tidak ada lamaran dengan status ini.',
+                      ],
+                    )
+                  : ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        Text(
+                          'Riwayat Lamaran',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (final entry in {
+                              null: 'Semua',
+                              ..._statuses,
+                            }.entries)
+                              ChoiceChip(
+                                label: Text(
+                                  '${entry.value} (${items.where((item) => entry.key == null || item.status == entry.key).length})',
+                                ),
+                                selected: _filter == entry.key,
+                                onSelected: (selected) => setState(
+                                  () => _filter = selected ? entry.key : null,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        if (filtered.isEmpty)
+                          const Text('Tidak ada lamaran dengan status ini.'),
+                        for (final item in filtered)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _applicationCard(
+                              context,
+                              item,
+                              () => context.push(AppRoutePaths.job(item.jobId)),
+                            ),
+                          ),
+                      ],
                     ),
-                  for (final item in filtered)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _applicationCard(
-                        context,
-                        item,
-                        () => context.push(AppRoutePaths.job(item.jobId)),
-                      ),
-                    ),
-                ],
-              ),
             );
           },
         ),
