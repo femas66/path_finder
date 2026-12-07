@@ -41,7 +41,8 @@ class FakeRepository extends ApplicantsRepository {
   }
 
   @override
-  Future<Map<String, String>> jobs() async => {'job-1': 'Engineer'};
+  Future<Map<String, String>> jobs() async => jobOptions;
+  Map<String, String> jobOptions = {'job-1': 'Engineer'};
   @override
   Future<ApplicantsPage> list({
     String? jobId,
@@ -64,6 +65,38 @@ class NoSession extends AuthController {
 }
 
 void main() {
+  testWidgets(
+    'refresh clears the filter when the selected vacancy disappears',
+    (tester) async {
+      final repo = FakeRepository();
+      final container = ProviderContainer(
+        overrides: [
+          authControllerProvider.overrideWith(MitraAuth.new),
+          applicantsRepositoryProvider.overrideWithValue(repo),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: Scaffold(body: CandidatesTab())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Semua Lowongan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Engineer').last);
+      await tester.pumpAndSettle();
+      expect(repo.calls.last, 'job-1');
+      repo.jobOptions = {};
+      container.invalidate(applicantJobsProvider);
+      container.invalidate(applicantsProvider);
+      await tester.pumpAndSettle();
+      expect(find.text('Semua Lowongan'), findsOneWidget);
+      expect(repo.calls.last, isNull);
+    },
+  );
+
   testWidgets('applicants reject missing authenticated session', (
     tester,
   ) async {

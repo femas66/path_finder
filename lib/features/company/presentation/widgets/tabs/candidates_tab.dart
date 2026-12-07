@@ -20,9 +20,13 @@ class _CandidatesTabState extends ConsumerState<CandidatesTab> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = applicantsProvider(_jobId);
-    final applicants = ref.watch(provider);
     final jobs = ref.watch(applicantJobsProvider);
+    final jobId = jobs.asData?.value.containsKey(_jobId) == false
+        ? null
+        : _jobId;
+    if (jobs.asData != null) _jobId = jobId;
+    final provider = applicantsProvider(jobId);
+    final applicants = ref.watch(provider);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final text = theme.textTheme;
@@ -97,7 +101,8 @@ class _CandidatesTabState extends ConsumerState<CandidatesTab> {
                           const SizedBox(height: 16),
                           jobs.when(
                             data: (jobs) => DropdownButtonFormField<String>(
-                              initialValue: _jobId ?? '',
+                              key: ValueKey(jobId),
+                              initialValue: jobId ?? '',
                               decoration: const InputDecoration(
                                 labelText: 'Lowongan',
                               ),
@@ -108,11 +113,7 @@ class _CandidatesTabState extends ConsumerState<CandidatesTab> {
                                   value: '',
                                   child: Text('Semua Lowongan'),
                                 ),
-                                if (_jobId != null && !jobs.containsKey(_jobId))
-                                  DropdownMenuItem(
-                                    value: _jobId,
-                                    child: const Text('Lowongan terpilih'),
-                                  ),
+
                                 for (final job in jobs.entries)
                                   DropdownMenuItem(
                                     value: job.key,

@@ -12,6 +12,12 @@ abstract interface class CompanyJobsRepository {
     required String token,
   });
   Future<CompanyJob> create(CreateCompanyJob input);
+  Future<CompanyJob> update(
+    CompanyJob original,
+    CreateCompanyJob input, {
+    required String token,
+  });
+  Future<void> delete(String id, {required String token});
 }
 
 class CompanyJobsPage {

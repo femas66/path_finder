@@ -144,6 +144,113 @@ void main() {
     },
   );
 
+  test('edit sends changed fields only; delete honors the backend guard', () async {
+    final requests = <RequestOptions>[];
+    const blocked =
+        'lowongan tidak dapat dihapus karena masih memiliki pelamar aktif atau diterima';
+    var allowDelete = false;
+    var mismatch = false;
+    final originalJson = {
+      ...jsonJob,
+      'status': 'ditutup',
+      'description': 'Flutter &amp; Dart, literal &amp;lt;.',
+      'work_type': 'Di kantor klien',
+      'source_url': 'https://example.com',
+    };
+    final dio = Dio()
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (r, h) {
+            requests.add(r);
+            if (r.method == 'DELETE' && !allowDelete) {
+              h.reject(
+                DioException(
+                  requestOptions: r,
+                  type: DioExceptionType.badResponse,
+                  response: Response(
+                    requestOptions: r,
+                    statusCode: 400,
+                    data: {'success': false, 'message': blocked},
+                  ),
+                ),
+              );
+              return;
+            }
+            h.resolve(
+              Response(
+                requestOptions: r,
+                data: {
+                  'success': true,
+                  'data': switch (r.method) {
+                    'GET' => [originalJson],
+                    'PATCH' => {
+                      ...originalJson,
+                      ...r.data as Map,
+                      if (mismatch) 'id': 'other',
+                    },
+                    _ => null,
+                  },
+                  if (r.method == 'GET')
+                    'paging': {'page': 1, 'total_page': 1, 'total_item': 1},
+                },
+              ),
+            );
+          },
+        ),
+      );
+    final repo = DioCompanyJobsRepository(dio);
+    final original = (await repo.list(closed: true)).items.single;
+    expect(original.description, 'Flutter & Dart, literal &lt;.');
+    const token = 'mitra-token';
+    final unchanged = input(
+      description: original.description,
+      workType: original.workType,
+      optional: original.optionalSkills,
+      url: original.sourceUrl,
+    );
+    expect(
+      await repo.update(original, unchanged, token: token),
+      same(original),
+    );
+    await expectLater(
+      repo.update(original, input(skills: []), token: token),
+      throwsA(isA<ValidationException>()),
+    );
+    expect(requests, hasLength(1));
+    final edit = input(
+      title: 'Flutter Engineer Intern',
+      description: original.description,
+      workType: original.workType,
+    );
+    final edited = await repo.update(original, edit, token: token);
+    expect(edited.status, 'ditutup');
+    expect(requests.last.method, 'PATCH');
+    expect(requests.last.path, '/api/mitra/jobs/server-id');
+    expect(requests.last.headers['Authorization'], 'Bearer $token');
+    expect(requests.last.data, {
+      'title': edit.title,
+      'optional_skills': [],
+      'source_url': '',
+    });
+    mismatch = true;
+    await expectLater(
+      repo.update(original, edit, token: token),
+      throwsA(isA<ServerException>()),
+    );
+    await expectLater(
+      repo.delete(original.id, token: token),
+      throwsA(
+        isA<ValidationException>().having((e) => e.message, 'message', blocked),
+      ),
+    );
+    allowDelete = true;
+    await repo.delete(original.id, token: token);
+    expect(requests.last.method, 'DELETE');
+    expect(requests.last.path, '/api/mitra/jobs/server-id');
+    expect(requests.last.headers['Authorization'], 'Bearer $token');
+    expect(requests.last.data, isNull);
+  });
+
   test('validation matches backend limits before network request', () async {
     final invalid = [
       input(title: 'ab'),

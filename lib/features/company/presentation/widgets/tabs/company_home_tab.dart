@@ -6,6 +6,7 @@ import '../../../../auth/presentation/providers/auth_controller.dart';
 import '../../../domain/models/company_job.dart';
 import '../../providers/applicants_provider.dart';
 import '../../providers/company_jobs_provider.dart';
+import 'post_job_tab.dart';
 
 class CompanyHomeTab extends ConsumerStatefulWidget {
   const CompanyHomeTab({
@@ -23,17 +24,84 @@ class _CompanyHomeTabState extends ConsumerState<CompanyHomeTab> {
   bool _closed = false;
   bool _updating = false;
 
-  Future<void> _changeStatus(CompanyJob job) async {
+  String? get _mitraToken {
     final session = ref.read(authControllerProvider).asData?.value;
-    if (_updating || session == null || !session.user.isMitra) return;
+    return session?.user.isMitra == true ? session!.token : null;
+  }
+
+  void _refreshJobs() {
+    ref.invalidate(companyJobsProvider);
+    ref.invalidate(applicantJobsProvider);
+  }
+
+  Future<void> _edit(CompanyJob job) async {
+    final token = _mitraToken;
+    if (_updating || token == null) return;
+    setState(() => _updating = true);
+    try {
+      final changed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => Theme(
+            data: Theme.of(context),
+            child: PostJobTab(
+              original: job,
+              onUpdate: (input) async {
+                if (!mounted || _mitraToken != token) return null;
+                final updated = await ref
+                    .read(companyJobsRepositoryProvider)
+                    .update(job, input, token: token);
+                if (!mounted || _mitraToken != token) return null;
+                if (!identical(updated, job)) {
+                  _refreshJobs();
+                  ref.invalidate(applicantsProvider);
+                }
+                return updated;
+              },
+              onJobCreated: (updated) =>
+                  Navigator.of(context).pop(!identical(updated, job)),
+            ),
+          ),
+        ),
+      );
+      if (changed == true && mounted && _mitraToken == token) {
+        _notify('Perubahan lowongan disimpan');
+      }
+    } finally {
+      if (mounted) setState(() => _updating = false);
+    }
+  }
+
+  void _notify(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _confirmMutation(CompanyJob job, {bool delete = false}) async {
+    final token = _mitraToken;
+    if (_updating || token == null) return;
     final close = job.status == 'aktif';
+    final action = delete
+        ? 'Hapus Lowongan'
+        : close
+        ? 'Tutup Lowongan'
+        : 'Buka Kembali';
     setState(() => _updating = true);
     try {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: Text(close ? 'Tutup lowongan?' : 'Buka kembali lowongan?'),
-          content: Text(job.title),
+          title: Text(
+            delete
+                ? 'Hapus lowongan?'
+                : close
+                ? 'Tutup lowongan?'
+                : 'Buka kembali lowongan?',
+          ),
+          scrollable: true,
+          content: Text(
+            delete
+                ? '“${job.title}” dan riwayat lamarannya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.'
+                : job.title,
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog),
@@ -41,39 +109,37 @@ class _CompanyHomeTabState extends ConsumerState<CompanyHomeTab> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialog, true),
-              child: Text(close ? 'Tutup Lowongan' : 'Buka Kembali'),
+              style: delete
+                  ? FilledButton.styleFrom(
+                      backgroundColor: Theme.of(dialog).colorScheme.error,
+                      foregroundColor: Theme.of(dialog).colorScheme.onError,
+                    )
+                  : null,
+              child: Text(action),
             ),
           ],
         ),
       );
-      if (confirmed != true ||
-          !mounted ||
-          ref.read(authControllerProvider).asData?.value?.token !=
-              session.token) {
-        return;
+      if (confirmed != true || !mounted || _mitraToken != token) return;
+      final repository = ref.read(companyJobsRepositoryProvider);
+      if (delete) {
+        await repository.delete(job.id, token: token);
+      } else {
+        await repository.setClosed(job.id, closed: close, token: token);
       }
-      await ref
-          .read(companyJobsRepositoryProvider)
-          .setClosed(job.id, closed: close, token: session.token);
-      if (!mounted ||
-          ref.read(authControllerProvider).asData?.value?.token !=
-              session.token) {
-        return;
-      }
-      ref.invalidate(companyJobsProvider);
-      ref.invalidate(applicantJobsProvider);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(close ? 'Lowongan ditutup' : 'Lowongan dibuka kembali'),
-        ),
+      if (!mounted || _mitraToken != token) return;
+      _refreshJobs();
+      if (delete) ref.invalidate(applicantsProvider);
+      _notify(
+        delete
+            ? 'Lowongan dihapus'
+            : close
+            ? 'Lowongan ditutup'
+            : 'Lowongan dibuka kembali',
       );
     } catch (error) {
-      if (mounted &&
-          ref.read(authControllerProvider).asData?.value?.token ==
-              session.token) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(ErrorMapper.fromObject(error).message)),
-        );
+      if (mounted && _mitraToken == token) {
+        _notify(ErrorMapper.fromObject(error).message);
       }
     } finally {
       if (mounted) setState(() => _updating = false);
@@ -260,16 +326,34 @@ class _CompanyHomeTabState extends ConsumerState<CompanyHomeTab> {
                               ),
                             if (job.sourceUrl.isNotEmpty)
                               SelectableText(job.sourceUrl),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: _updating
-                                    ? null
-                                    : () => _changeStatus(job),
-                                child: Text(
-                                  _closed ? 'Buka Kembali' : 'Tutup Lowongan',
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                TextButton(
+                                  onPressed: _updating
+                                      ? null
+                                      : () => _edit(job),
+                                  child: const Text('Edit'),
                                 ),
-                              ),
+                                TextButton(
+                                  onPressed: _updating
+                                      ? null
+                                      : () => _confirmMutation(job),
+                                  child: Text(
+                                    _closed ? 'Buka Kembali' : 'Tutup Lowongan',
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _updating
+                                      ? null
+                                      : () =>
+                                            _confirmMutation(job, delete: true),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: colors.error,
+                                  ),
+                                  child: const Text('Hapus'),
+                                ),
+                              ],
                             ),
                           ],
                         ),
