@@ -1,187 +1,266 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:path_finder/app/router.dart';
 import 'package:path_finder/core/network/network_providers.dart';
 import 'package:path_finder/features/dashboard/presentation/pages/dashboard_page.dart';
-import 'package:path_finder/features/dashboard/presentation/widgets/dashboard_bottom_navbar.dart';
+import 'package:path_finder/features/dashboard/presentation/pages/job_detail_page.dart';
+import 'package:path_finder/features/dashboard/presentation/pages/student_profile_page.dart';
 
 void main() {
-  group('DashboardPage & Navbar Tests', () {
-    testWidgets('renders all 4 navbar menu items', (WidgetTester tester) async {
-      await tester.pumpWidget(const MaterialApp(home: DashboardPage()));
+  late List<RequestOptions> requests;
+  late Dio dio;
+  late Map<String, dynamic> profile;
+  late List<Map<String, dynamic>> applications;
+  late bool rejectApply;
+  late String jobStatus;
 
-      expect(find.byType(DashboardBottomNavbar), findsOneWidget);
-      expect(find.text('Beranda'), findsOneWidget);
-      expect(find.text('Lowongan'), findsOneWidget);
-      expect(find.text('Lamaran'), findsOneWidget);
-      expect(find.text('Profil'), findsOneWidget);
+  setUp(() {
+    requests = [];
+    profile = {'name': 'Ayu Mahasiswa', 'email': 'ayu@example.test'};
+    applications = [];
+    rejectApply = false;
+    jobStatus = 'aktif';
+    dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (request, handler) {
+          requests.add(request);
+          final job = {
+            'id': 'job-1',
+            'status': jobStatus,
+            'mitra_id': 'mitra-1',
+            'title':
+                'Lowongan API ${request.queryParameters['page'] ?? 'Detail'}',
+            'company': 'PT Contoh',
+            'location': 'Bandung',
+            'work_type': 'Hybrid',
+            'category': 'Software Engineer Intern',
+            'description': 'Deskripsi API',
+            'required_skills': ['Dart'],
+          };
+          final application = {
+            'id': 'application-1',
+            'job_id': 'job-1',
+            'job_title': 'Flutter API',
+            'company': 'PT Contoh',
+            'status': 'pending',
+            'created_at': '2026-12-07T08:00:00Z',
+          };
+          final Object data;
+          switch (request.path) {
+            case '/api/jobs':
+              data = [job];
+            case '/api/jobs/job-1':
+              data = job;
+            case '/api/mahasiswa/applications':
+              data = applications;
+            case '/api/mahasiswa/profile':
+              if (request.method == 'PATCH') {
+                profile.addAll(request.data as Map<String, String>);
+              }
+              data = profile;
+            case '/api/jobs/job-1/apply':
+              if (rejectApply) {
+                handler.reject(
+                  DioException.badResponse(
+                    statusCode: 400,
+                    requestOptions: request,
+                    response: Response(
+                      requestOptions: request,
+                      statusCode: 400,
+                      data: {
+                        'success': false,
+                        'message': 'Anda sudah memiliki lamaran aktif.',
+                      },
+                    ),
+                  ),
+                );
+                return;
+              }
+              applications.add(application);
+              data = application;
+            default:
+              fail('Unexpected API call: ${request.method} ${request.path}');
+          }
+          handler.resolve(
+            Response(
+              requestOptions: request,
+              statusCode: request.path.endsWith('/apply') ? 201 : 200,
+              data: {
+                'success': true,
+                'paging': {'total_page': 2},
+                'data': data,
+              },
+            ),
+          );
+        },
+      ),
+    );
+  });
+  tearDown(() => dio.close(force: true));
+
+  Future<void> open(
+    WidgetTester tester, [
+    String location = AppRoutePaths.dashboard,
+  ]) async {
+    await tester.binding.setSurfaceSize(const Size(600, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final router = GoRouter(
+      initialLocation: location,
+      routes: [
+        GoRoute(
+          path: AppRoutePaths.dashboard,
+          builder: (_, _) => const DashboardPage(),
+        ),
+        GoRoute(
+          path: AppRoutePaths.studentProfile,
+          builder: (_, _) => const StudentProfilePage(),
+        ),
+        GoRoute(
+          path: '${AppRoutePaths.jobDetail}/:id',
+          builder: (_, state) =>
+              JobDetailPage(jobId: state.pathParameters['id']!),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [dioClientProvider.overrideWithValue(dio)],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    final target = find.text(text).first;
+    await tester.ensureVisible(target);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('home renders API summary and navigates by ID to fresh detail', (
+    tester,
+  ) async {
+    applications.add({
+      'job_id': 'job-1',
+      'job_title': 'Lamaran API',
+      'company': 'PT Contoh',
+      'status': 'accepted',
+      'created_at': '2026-12-07T08:00:00Z',
     });
+    await open(tester);
+    expect(find.text('Halo, Mahasiswa 👋'), findsOneWidget);
+    expect(find.text('Lamaran API'), findsOneWidget);
+    expect(find.text('Diterima'), findsOneWidget);
+    expect(
+      find.text('Analisis cerita untuk melihat rekomendasi.'),
+      findsOneWidget,
+    );
+    expect(
+      requests.map((r) => r.path),
+      unorderedEquals(['/api/jobs', '/api/mahasiswa/applications']),
+    );
+    await tap(tester, 'Lowongan API 1');
+    expect(find.text('Lowongan API Detail'), findsOneWidget);
+    expect(requests.last.path, '/api/jobs/job-1');
+  });
 
-    testWidgets('shows Beranda by default with greeting and story banner', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(const MaterialApp(home: DashboardPage()));
+  testWidgets('catalog still uses server filters and pagination', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, 'Lowongan');
+    await tap(tester, 'Selanjutnya');
+    expect(find.text('Lowongan API 2'), findsOneWidget);
+    expect(requests.last.queryParameters['page'], 2);
+    await tester.enterText(find.byType(TextField), ' Flutter ');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(requests.last.queryParameters['search'], 'Flutter');
+    expect(requests.last.queryParameters['page'], 1);
+    await tap(tester, 'Software Engineer Intern');
+    expect(
+      requests.last.queryParameters['category'],
+      'Software Engineer Intern',
+    );
+  });
 
-      expect(find.text('Halo, Mahasiswa 👋'), findsOneWidget);
+  testWidgets(
+    'incomplete profile skips apply, validates URL and patches profile',
+    (tester) async {
+      await open(tester, AppRoutePaths.job('job-1'));
+      await tap(tester, 'Lamar Sekarang');
+      expect(find.text('Profil belum lengkap'), findsOneWidget);
+      expect(requests.where((r) => r.method == 'POST'), isEmpty);
+      await tap(tester, 'Lengkapi Profil');
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(2), 'file:///tmp/cv.pdf');
+      await tap(tester, 'Simpan Profil');
       expect(
-        find.text('Ceritakan Dirimu untuk Rekomendasi Lowongan'),
+        find.text('Masukkan URL HTTP atau HTTPS yang valid.'),
         findsOneWidget,
       );
-      expect(find.text('Status Lamaran Terkini'), findsOneWidget);
+      expect(requests.where((r) => r.method == 'PATCH'), isEmpty);
+      await tester.enterText(fields.at(2), 'https://example.test/cv.pdf');
+      await tap(tester, 'Simpan Profil');
+      final patch = requests.singleWhere((r) => r.method == 'PATCH');
+      expect(patch.path, '/api/mahasiswa/profile');
+      expect(patch.data, {'cv': 'https://example.test/cv.pdf'});
+      expect(find.text('Detail Magang'), findsOneWidget);
+    },
+  );
+
+  testWidgets('job closed after confirmation does not submit', (tester) async {
+    profile.addAll({
+      'profile_picture': 'https://example.test/photo.jpg',
+      'cv': 'https://example.test/cv.pdf',
+      'portfolio_url': 'https://example.test/portfolio',
     });
-
-    testWidgets('opens Lowongan, filters and changes server pages', (
-      WidgetTester tester,
-    ) async {
-      final requests = <Map<String, dynamic>>[];
-      final dio = Dio();
-      addTearDown(() => dio.close(force: true));
-      dio.interceptors.add(
-        InterceptorsWrapper(
-          onRequest: (request, handler) {
-            requests.add(request.queryParameters);
-            final page = request.queryParameters['page'];
-            handler.resolve(
-              Response(
-                requestOptions: request,
-                data: {
-                  'success': true,
-                  'paging': {'total_page': 2},
-                  'data': [
-                    {
-                      'title': 'Lowongan API $page',
-                      'company': 'PT Contoh',
-                      'location': 'Bandung',
-                      'work_type': 'Hybrid',
-                      'category': 'Software Engineer Intern',
-                      'description': 'Deskripsi API',
-                      'required_skills': ['Dart'],
-                    },
-                  ],
-                },
-              ),
-            );
-          },
-        ),
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [dioClientProvider.overrideWithValue(dio)],
-          child: const MaterialApp(home: DashboardPage()),
-        ),
-      );
-      expect(requests, isEmpty);
-      await tester.tap(find.text('Lowongan'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Daftar Lowongan IT'), findsOneWidget);
-      expect(find.text('Lowongan API 1'), findsOneWidget);
-      expect(find.text('Rekomendasi Matching (AI)'), findsNothing);
-      expect(find.text('Lamar Sekarang'), findsNothing);
-
-      await tester.ensureVisible(find.text('Selanjutnya'));
-      await tester.tap(find.text('Selanjutnya'));
-      await tester.pumpAndSettle();
-      expect(find.text('Lowongan API 2'), findsOneWidget);
-      expect(requests.last['page'], 2);
-
-      await tester.ensureVisible(find.byType(TextField));
-      await tester.enterText(find.byType(TextField), ' Flutter ');
-      await tester.testTextInput.receiveAction(TextInputAction.search);
-      await tester.pumpAndSettle();
-      expect(requests.last['page'], 1);
-      expect(requests.last['search'], 'Flutter');
-
-      await tester.tap(find.text('Software Engineer Intern'));
-      await tester.pumpAndSettle();
-      expect(requests.last['category'], 'Software Engineer Intern');
-      expect(requests.last['search'], 'Flutter');
-    });
-
-    testWidgets('switches to Lamaran tab when tapped', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(const MaterialApp(home: DashboardPage()));
-
-      await tester.tap(find.text('Lamaran'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Status Lamaran'), findsOneWidget);
-      expect(find.textContaining('PT Tokopedia'), findsWidgets);
-      expect(find.text('Seleksi Berkas'), findsWidgets);
-    });
-
-    testWidgets(
-      'displays applications list with Menunggu, Diterima, Ditolak indicators and supports filtering',
-      (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(800, 1400);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        await tester.pumpWidget(
-          const MaterialApp(home: DashboardPage(initialIndex: 2)),
-        );
-        await tester.pumpAndSettle();
-
-        // Check header and summary indicators
-        expect(find.text('Riwayat Lamaran'), findsOneWidget);
-        expect(find.textContaining('Total Lamaran'), findsWidgets);
-        expect(find.text('Menunggu'), findsWidgets);
-        expect(find.text('Diterima'), findsWidgets);
-        expect(find.text('Ditolak'), findsWidgets);
-
-        // Filter by 'Ditolak'
-        await tester.tap(find.widgetWithText(InkWell, 'Ditolak').first);
-        await tester.pumpAndSettle();
-
-        expect(find.text('UI/UX Designer Intern'), findsOneWidget);
-        expect(find.textContaining('Bukalapak'), findsOneWidget);
-        expect(find.text('Backend Engineer Intern'), findsNothing);
-
-        // Filter by 'Diterima'
-        await tester.tap(find.widgetWithText(InkWell, 'Diterima').first);
-        await tester.pumpAndSettle();
-
-        expect(find.text('Mobile App Developer Apprentice'), findsOneWidget);
-        expect(find.textContaining('Shopee Indonesia'), findsOneWidget);
-        expect(find.text('UI/UX Designer Intern'), findsNothing);
-
-        // Reset filter by tapping 'Semua'
-        await tester.tap(find.widgetWithText(InkWell, 'Semua'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Backend Engineer Intern'), findsOneWidget);
-        expect(find.text('Mobile App Developer Apprentice'), findsOneWidget);
-        expect(find.text('UI/UX Designer Intern'), findsOneWidget);
-
-        // Tap a card to open detail bottom sheet
-        await tester.tap(find.text('Mobile App Developer Apprentice'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Catatan Status'), findsOneWidget);
-        expect(find.text('Tutup'), findsOneWidget);
-
-        // Close bottom sheet
-        await tester.tap(find.text('Tutup'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Catatan Status'), findsNothing);
-      },
-    );
-
-    testWidgets('switches to Profil tab when tapped', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(const MaterialApp(home: DashboardPage()));
-
-      await tester.tap(find.text('Profil'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Profil Mahasiswa'), findsOneWidget);
-      expect(find.text('Riwayat Cerita & Analisis Minat'), findsOneWidget);
-      expect(find.text('Keluar dari Akun'), findsOneWidget);
-    });
+    await open(tester, AppRoutePaths.job('job-1'));
+    await tap(tester, 'Lamar Sekarang');
+    jobStatus = 'ditutup';
+    await tap(tester, 'Kirim Lamaran');
+    expect(find.text('Lowongan ditutup.'), findsOneWidget);
+    expect(requests.where((r) => r.method == 'POST'), isEmpty);
   });
+
+  testWidgets(
+    'cancel, server rejection, successful apply and refreshed history',
+    (tester) async {
+      profile.addAll({
+        'profile_picture': 'https://example.test/photo.jpg',
+        'cv': 'https://example.test/cv.pdf',
+        'portfolio_url': 'https://example.test/portfolio',
+      });
+      await open(tester);
+      await tap(tester, 'Lowongan API 1');
+      await tap(tester, 'Lamar Sekarang');
+      await tap(tester, 'Batal');
+      expect(requests.where((r) => r.method == 'POST'), isEmpty);
+      rejectApply = true;
+      await tap(tester, 'Lamar Sekarang');
+      await tap(tester, 'Kirim Lamaran');
+      expect(find.text('Anda sudah memiliki lamaran aktif.'), findsOneWidget);
+      expect(requests.last.path, '/api/jobs/job-1/apply');
+      expect(requests.last.data, isNull);
+      rejectApply = false;
+      await tap(tester, 'Lamar Sekarang');
+      await tap(tester, 'Kirim Lamaran');
+      expect(find.text('Lamaran Terkirim'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Flutter API'), findsOneWidget);
+      await tap(tester, 'Lamaran');
+      expect(find.text('Riwayat Lamaran'), findsOneWidget);
+      expect(find.text('Flutter API'), findsOneWidget);
+      expect(find.text('Seleksi Berkas'), findsNothing);
+      await tap(tester, 'Ditolak (0)');
+      expect(find.text('Tidak ada lamaran dengan status ini.'), findsOneWidget);
+    },
+  );
 }

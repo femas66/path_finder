@@ -9,14 +9,8 @@ class RecommendationRepositoryImpl implements RecommendationRepository {
   final RecommendationRemoteSource remoteSource;
 
   @override
-  Future<Recommendation> generate({String? storyId, int? topK}) async {
-    final response = await remoteSource.generate(storyId: storyId, topK: topK);
-    return response.data!.toEntity();
-  }
-
-  @override
-  Future<Recommendation> latest() async {
-    final response = await remoteSource.latest();
+  Future<Recommendation> generate({required DateTime consentAt}) async {
+    final response = await remoteSource.generate(consentAt: consentAt);
     return response.data!.toEntity();
   }
 }

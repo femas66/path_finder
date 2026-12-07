@@ -19,17 +19,9 @@ import '../widgets/ml_processing_view.dart';
 ///
 /// Tombol Back dan tombol "Batalkan" sama-sama meminta konfirmasi lebih dulu.
 class RecommendationProcessingPage extends ConsumerStatefulWidget {
-  const RecommendationProcessingPage({
-    super.key,
-    this.storyId,
-    this.topK,
-  });
+  const RecommendationProcessingPage({super.key, required this.consentAt});
 
-  /// Cerita yang akan dianalisis. `null` berarti cerita terakhir pengguna.
-  final String? storyId;
-
-  /// Jumlah rekomendasi yang diminta. `null` berarti default server (3).
-  final int? topK;
+  final DateTime? consentAt;
 
   @override
   ConsumerState<RecommendationProcessingPage> createState() =>
@@ -47,12 +39,14 @@ class _RecommendationProcessingPageState
   }
 
   Future<void> _start() async {
-    if (!mounted) return;
+    final consentAt = widget.consentAt;
+    if (!mounted || consentAt == null) return;
 
     try {
-      await ref
+      final result = await ref
           .read(recommendationControllerProvider.notifier)
-          .generate(storyId: widget.storyId, topK: widget.topK);
+          .generate(consentAt: consentAt);
+      if (result == null) return;
     } catch (_) {
       // Kegagalan sudah tersimpan pada state controller; UI menampilkannya
       // lewat ErrorView di bawah.
@@ -69,8 +63,7 @@ class _RecommendationProcessingPageState
       builder: (dialogContext) => AlertDialog(
         title: const Text('Batalkan analisis?'),
         content: const Text(
-          'Proses analisis ceritamu akan dihentikan dan kamu perlu '
-          'mengirim ulang ceritamu.',
+          'Hasil tidak akan ditampilkan. Permintaan yang sudah dikirim mungkin masih diproses server.',
         ),
         actions: [
           TextButton(
@@ -101,6 +94,15 @@ class _RecommendationProcessingPageState
 
   @override
   Widget build(BuildContext context) {
+    if (widget.consentAt == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Analisis Cerita')),
+        body: ErrorView(
+          message: 'Persetujuan diperlukan sebelum menganalisis cerita.',
+          onRetry: () => context.go(AppRoutePaths.recommendation),
+        ),
+      );
+    }
     final state = ref.watch(recommendationControllerProvider);
     final isCompleted = state.hasValue && state.value != null;
     final hasError = state.hasError;
@@ -113,17 +115,16 @@ class _RecommendationProcessingPageState
       child: Scaffold(
         backgroundColor: const Color(0xFFF8FAFC),
         body: SafeArea(
-          child: hasError ? _buildError(state.error!) : _buildProcessing(isCompleted),
+          child: hasError
+              ? _buildError(state.error!)
+              : _buildProcessing(isCompleted),
         ),
       ),
     );
   }
 
   Widget _buildProcessing(bool isCompleted) {
-    return MlProcessingView(
-      isCompleted: isCompleted,
-      onCancel: _confirmCancel,
-    );
+    return MlProcessingView(isCompleted: isCompleted, onCancel: _confirmCancel);
   }
 
   Widget _buildError(Object error) {
@@ -151,9 +152,9 @@ class _RecommendationProcessingPageState
   }
 
   IconData _iconFor(AppException exception) => switch (exception) {
-        NetworkException() => Icons.wifi_off_rounded,
-        ServerException() => Icons.cloud_off_rounded,
-        ValidationException() => Icons.edit_note_rounded,
-        _ => Icons.error_outline_rounded,
-      };
+    NetworkException() => Icons.wifi_off_rounded,
+    ServerException() => Icons.cloud_off_rounded,
+    ValidationException() => Icons.edit_note_rounded,
+    _ => Icons.error_outline_rounded,
+  };
 }

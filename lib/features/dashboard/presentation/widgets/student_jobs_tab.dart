@@ -127,8 +127,7 @@ class _StudentJobsTabState extends ConsumerState<StudentJobsTab> {
                     location: job.location,
                     type: job.type,
                     description: job.description,
-                    onTap: () =>
-                        context.push(AppRoutePaths.jobDetail, extra: job),
+                    onTap: () => context.push(AppRoutePaths.job(job.id)),
                   ),
                 ),
               if (_page > 1 || data.totalPages > 1)

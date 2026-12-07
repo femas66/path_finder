@@ -18,11 +18,8 @@ class _PendingRepository implements RecommendationRepository {
   final Completer<Recommendation> _completer = Completer<Recommendation>();
 
   @override
-  Future<Recommendation> generate({String? storyId, int? topK}) =>
+  Future<Recommendation> generate({required DateTime consentAt}) =>
       _completer.future;
-
-  @override
-  Future<Recommendation> latest() => _completer.future;
 
   void finish() {
     if (!_completer.isCompleted) {
@@ -44,7 +41,8 @@ Widget _buildRoutedApp(_PendingRepository repository) {
     routes: [
       GoRoute(
         path: '/processing',
-        builder: (context, state) => const RecommendationProcessingPage(),
+        builder: (context, state) =>
+            RecommendationProcessingPage(consentAt: DateTime.utc(2026)),
       ),
       GoRoute(
         path: '/story',
@@ -55,9 +53,7 @@ Widget _buildRoutedApp(_PendingRepository repository) {
   );
 
   return ProviderScope(
-    overrides: [
-      recommendationRepositoryProvider.overrideWithValue(repository),
-    ],
+    overrides: [recommendationRepositoryProvider.overrideWithValue(repository)],
     child: MaterialApp.router(routerConfig: router),
   );
 }
@@ -101,8 +97,8 @@ void main() {
           overrides: [
             recommendationRepositoryProvider.overrideWithValue(repository),
           ],
-          child: const MaterialApp(
-            home: RecommendationProcessingPage(),
+          child: MaterialApp(
+            home: RecommendationProcessingPage(consentAt: DateTime.utc(2026)),
           ),
         ),
       );

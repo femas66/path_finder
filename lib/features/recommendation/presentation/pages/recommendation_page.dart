@@ -19,75 +19,52 @@ const Color _border = Color(0xFFE2E8F0);
 const Color _surface = Colors.white;
 
 /// Halaman hasil analisis: daftar lowongan magang paling cocok.
-class RecommendationPage extends ConsumerStatefulWidget {
+class RecommendationPage extends ConsumerWidget {
   const RecommendationPage({super.key});
 
-  @override
-  ConsumerState<RecommendationPage> createState() => _RecommendationPageState();
-}
-
-class _RecommendationPageState extends ConsumerState<RecommendationPage> {
-  /// Mencegah percobaan pemulihan berulang saat build berikutnya.
-  bool _restoreAttempted = false;
-
-  /// `true` selama mengambil hasil lama. Dipakai agar indikator yang tampil
-  /// adalah spinner biasa, bukan animasi "sedang menganalisis" — pada tahap
-  /// ini tidak ada analisis baru yang berjalan.
-  bool _isRestoring = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreIfNeeded());
-  }
-
-  /// Halaman bisa dibuka langsung tanpa lewat layar pemrosesan (mis. setelah
-  /// aplikasi dibuka ulang). Dalam kondisi itu hasil terakhir diambil dari
-  /// backend; bila memang belum pernah ada, tampilkan ajakan memulai.
-  Future<void> _restoreIfNeeded() async {
-    if (_restoreAttempted || !mounted) return;
-    _restoreAttempted = true;
-
-    final state = ref.read(recommendationControllerProvider);
-    if (state.hasValue && state.value != null) return;
-
-    setState(() => _isRestoring = true);
-
-    try {
-      await ref
-          .read(recommendationControllerProvider.notifier)
-          .loadLatest();
-    } on NotFoundException {
-      // Belum pernah ada rekomendasi: bukan error, cukup tampilkan ajakan.
-      ref.read(recommendationControllerProvider.notifier).reset();
-    } catch (_) {
-      // Error lain ditampilkan oleh ErrorView di bawah.
-    } finally {
-      if (mounted) setState(() => _isRestoring = false);
-    }
-  }
-
-  Future<void> _reanalyze() async {
-    final current = ref.read(recommendationControllerProvider).value;
-    try {
-      await ref.read(recommendationControllerProvider.notifier).generate(
-            storyId: current?.storyId,
-          );
-    } catch (_) {
-      return;
-    }
-
-    if (!mounted) return;
-    setState(() {});
+  Future<void> _reanalyze(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Analisis cerita terakhir?'),
+        content: const Text(
+          'PathFinder akan memproses cerita terakhir untuk mencocokkan keahlianmu dengan lowongan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Setuju & Analisis'),
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted || confirmed != true) return;
+    context.go(
+      AppRoutePaths.recommendationProcessing,
+      extra: DateTime.now().toUtc(),
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(recommendationControllerProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
+        leading: BackButton(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutePaths.dashboard);
+            }
+          },
+        ),
         backgroundColor: _surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -102,20 +79,16 @@ class _RecommendationPageState extends ConsumerState<RecommendationPage> {
         actions: [
           IconButton(
             tooltip: 'Analisis ulang',
-            onPressed: state.isLoading ? null : _reanalyze,
+            onPressed: state.isLoading ? null : () => _reanalyze(context),
             icon: const Icon(Icons.refresh_rounded, color: _textMuted),
           ),
         ],
       ),
-      body: SafeArea(child: _buildBody(state)),
+      body: SafeArea(child: _buildBody(context, state)),
     );
   }
 
-  Widget _buildBody(AsyncValue<Recommendation?> state) {
-    if (_isRestoring) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
+  Widget _buildBody(BuildContext context, AsyncValue<Recommendation?> state) {
     if (state.isLoading) {
       return const MlProcessingView(onCancel: null);
     }
@@ -131,7 +104,7 @@ class _RecommendationPageState extends ConsumerState<RecommendationPage> {
               ErrorView(
                 message: exception.message,
                 icon: _iconFor(exception),
-                onRetry: _reanalyze,
+                onRetry: () => _reanalyze(context),
               ),
               TextButton(
                 onPressed: () => context.go(AppRoutePaths.story),
@@ -145,61 +118,61 @@ class _RecommendationPageState extends ConsumerState<RecommendationPage> {
 
     final recommendation = state.value;
     if (recommendation == null) {
-      return _EmptyRecommendation(onStart: () => context.go(AppRoutePaths.story));
+      return _EmptyRecommendation(
+        onStart: () => context.go(AppRoutePaths.story),
+      );
     }
 
-    return RefreshIndicator(
-      onRefresh: _reanalyze,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-        children: [
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      children: [
+        if (recommendation.profile.hasSkills) ...[
           _ProfileSummary(recommendation: recommendation),
           const SizedBox(height: 20),
-          if (recommendation.isProfileIncomplete)
-            _IncompleteProfileCard(
-              onFixStory: () => context.go(AppRoutePaths.story),
-            )
-          else if (recommendation.isEmpty)
-            _EmptyRecommendation(
-              onStart: () => context.go(AppRoutePaths.story),
-            )
-          else ...[
-            _CatalogHeader(
-              count: recommendation.items.length,
-              topScore: _topScore(recommendation),
-            ),
-            const SizedBox(height: 12),
-            ...recommendation.items.map(
-              (item) => Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: RecommendationCard(item: item),
-              ),
-            ),
-          ],
-          if (recommendation.items.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Skor kecocokan dihitung dari keahlian yang kamu sebutkan '
-              'dibandingkan syarat setiap lowongan.',
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.5,
-                color: _textMuted,
-              ),
-            ),
-          ],
         ],
-      ),
+        if (recommendation.isProfileIncomplete)
+          _IncompleteProfileCard(
+            onFixStory: () => context.go(AppRoutePaths.story),
+          )
+        else if (recommendation.isEmpty)
+          _EmptyRecommendation(onStart: () => context.go(AppRoutePaths.story))
+        else ...[
+          _CatalogHeader(
+            count: recommendation.items.length,
+            topScore: _topScore(recommendation),
+          ),
+          const SizedBox(height: 12),
+          ...recommendation.items.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: RecommendationCard(
+                item: item,
+                onTap: item.jobId.isEmpty
+                    ? null
+                    : () => context.push(AppRoutePaths.job(item.jobId)),
+              ),
+            ),
+          ),
+        ],
+        if (recommendation.items.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Skor kecocokan dihitung dari keahlian yang kamu sebutkan '
+            'dibandingkan syarat setiap lowongan.',
+            style: TextStyle(fontSize: 12, height: 1.5, color: _textMuted),
+          ),
+        ],
+      ],
     );
   }
 
   IconData _iconFor(AppException exception) => switch (exception) {
-        NetworkException() => Icons.wifi_off_rounded,
-        ServerException() => Icons.cloud_off_rounded,
-        ValidationException() => Icons.edit_note_rounded,
-        _ => Icons.error_outline_rounded,
-      };
+    NetworkException() => Icons.wifi_off_rounded,
+    ServerException() => Icons.cloud_off_rounded,
+    ValidationException() => Icons.edit_note_rounded,
+    _ => Icons.error_outline_rounded,
+  };
 
   /// Skor kecocokan tertinggi pada daftar, `null` bila belum ada yang dihitung.
   int? _topScore(Recommendation recommendation) {
@@ -253,11 +226,7 @@ class _CatalogHeader extends StatelessWidget {
           score == null
               ? 'Diurutkan dari kecocokan tertinggi dengan ceritamu.'
               : 'Diurutkan dari kecocokan tertinggi — teratas $score%.',
-          style: const TextStyle(
-            fontSize: 12,
-            height: 1.4,
-            color: _textMuted,
-          ),
+          style: const TextStyle(fontSize: 12, height: 1.4, color: _textMuted),
         ),
       ],
     );
@@ -354,8 +323,11 @@ class _IncompleteProfileCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.tips_and_updates_rounded,
-                  size: 20, color: _warning),
+              const Icon(
+                Icons.tips_and_updates_rounded,
+                size: 20,
+                color: _warning,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Ceritamu belum menyebut keahlian',
