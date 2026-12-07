@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_finder/app/router.dart';
+import 'package:path_finder/app/theme.dart';
+import 'package:path_finder/core/errors/app_exception.dart';
 import 'package:path_finder/features/auth/presentation/providers/authenticated_client.dart';
 import 'package:path_finder/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:path_finder/features/dashboard/presentation/pages/job_detail_page.dart';
@@ -19,6 +21,17 @@ import 'package:path_finder/features/recommendation/domain/entities/recommendati
 import 'package:path_finder/features/recommendation/presentation/providers/recommendation_controller.dart';
 
 class _Auth extends AuthController {
+  _Auth(this.logoutResult);
+  final Future<void> Function() logoutResult;
+
+  @override
+  Future<void> logout() async {
+    state = await AsyncValue.guard(() async {
+      await logoutResult();
+      return null;
+    });
+  }
+
   @override
   AuthSession build() => const AuthSession(
     token: 'fake',
@@ -64,6 +77,9 @@ void main() {
   late List<Map<String, dynamic>> applications;
   late bool rejectApply;
   late bool failHomeReads;
+  String? profileError;
+  String? profileUpdateError;
+  late Future<void> Function() logoutResult;
   Completer<void>? applicationsResponse;
   late String jobStatus;
   late String detailJobId;
@@ -75,6 +91,9 @@ void main() {
     applications = [];
     rejectApply = false;
     failHomeReads = false;
+    profileError = null;
+    profileUpdateError = null;
+    logoutResult = () async {};
     applicationsResponse = null;
     jobStatus = 'aktif';
     detailJobId = 'job-1';
@@ -129,6 +148,18 @@ void main() {
             case '/api/mahasiswa/applications':
               data = applications;
             case '/api/mahasiswa/profile':
+              final error = request.method == 'PATCH'
+                  ? profileUpdateError
+                  : profileError;
+              if (error != null) {
+                handler.resolve(
+                  Response(
+                    requestOptions: request,
+                    data: {'success': false, 'message': error},
+                  ),
+                );
+                return;
+              }
               if (request.method == 'PATCH') {
                 profile.addAll(request.data as Map<String, String>);
               }
@@ -184,7 +215,13 @@ void main() {
       routes: [
         GoRoute(
           path: AppRoutePaths.dashboard,
-          builder: (_, _) => const DashboardPage(),
+          builder: (_, state) => DashboardPage(
+            initialIndex: state.uri.queryParameters['tab'] == 'profile' ? 3 : 0,
+          ),
+        ),
+        GoRoute(
+          path: AppRoutePaths.login,
+          builder: (_, _) => const Scaffold(body: Text('Halaman masuk')),
         ),
         GoRoute(
           path: AppRoutePaths.recommendation,
@@ -207,12 +244,16 @@ void main() {
       ProviderScope(
         overrides: [
           dioClientProvider.overrideWithValue(dio),
-          authControllerProvider.overrideWith(_Auth.new),
+          authControllerProvider.overrideWith(() => _Auth(logoutResult)),
           recommendationControllerProvider.overrideWith(
             () => _Analysis(recommendation),
           ),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+        ),
       ),
     );
     await tester.pump();
@@ -486,6 +527,132 @@ void main() {
       'Software Engineer Intern',
     );
   });
+
+  final profileRoute = '${AppRoutePaths.dashboard}?tab=profile';
+
+  for (final brightness in Brightness.values) {
+    testWidgets('profile wraps identity and shows saved links in $brightness', (
+      tester,
+    ) async {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const name = '  Éka   Putri Kusumawardhani  ';
+      const email = 'ekaputrikusumawardhani123456789@example.test';
+      const location = 'Kecamatan Cibeunying Kaler, Kota Bandung, Jawa Barat';
+      profile.addAll({
+        'name': name,
+        'email': email,
+        'nim': '2301040128',
+        'location': location,
+        'profile_picture': 'https://external.example.test/photo.jpg',
+        'portfolio_url': 'https://external.example.test/portfolio',
+      });
+      await open(tester, profileRoute);
+      await tester.binding.setSurfaceSize(const Size(320, 700));
+      await tester.pumpAndSettle();
+
+      final title = find.text(name.trim());
+      expect(title, findsOneWidget);
+      expect(find.text('ÉP'), findsOneWidget);
+      final context = tester.element(title);
+      expect(Theme.of(context).brightness, brightness);
+      expect(Theme.of(context).textTheme.bodyMedium?.fontFamily, 'Sen');
+      final colors = Theme.of(context).colorScheme;
+      for (final (foreground, background) in [
+        (colors.onPrimary, colors.primary),
+        (colors.onPrimaryContainer, colors.primaryContainer),
+        (colors.onSurface, colors.surfaceContainerLowest),
+        (colors.onSurfaceVariant, colors.surfaceContainerLowest),
+        (colors.onSurfaceVariant, Theme.of(context).scaffoldBackgroundColor),
+      ]) {
+        final luminances = [
+          foreground.computeLuminance(),
+          background.computeLuminance(),
+        ]..sort();
+        expect(
+          (luminances.last + .05) / (luminances.first + .05),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+      expect(
+        tester.getSize(find.text(email)).height,
+        greaterThan(tester.getSize(find.text('2301040128')).height),
+      );
+      expect(find.text(location), findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+      final edit = find.widgetWithText(FilledButton, 'Edit Profil');
+      expect(tester.getSize(edit).height, greaterThanOrEqualTo(48));
+      final heading = find.text('Kelengkapan Profil');
+      expect(
+        tester.getTopLeft(heading).dy,
+        greaterThan(tester.getBottomLeft(edit).dy),
+      );
+      await tester.ensureVisible(find.text('CV'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('CV\nBelum diisi'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Foto profil\nTautan tersimpan'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Portofolio\nTautan tersimpan'),
+        findsOneWidget,
+      );
+      expect(requests.map((r) => r.path), ['/api/mahasiswa/profile']);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'profile preserves read retry, edit error, save and story route',
+    (tester) async {
+      profileError = 'Profil gagal dimuat.';
+      await open(tester, profileRoute);
+      expect(find.text(profileError!), findsOneWidget);
+      expect(find.text('Edit Profil'), findsNothing);
+      profileError = null;
+      await tap(tester, 'Coba Lagi');
+      expect(requests.map((r) => r.method), ['GET', 'GET']);
+
+      await tap(tester, 'Edit Profil');
+      expect(find.byType(StudentProfilePage), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).first, 'Bandung');
+      profileUpdateError = 'Profil gagal disimpan.';
+      await tap(tester, 'Simpan Profil');
+      expect(find.text(profileUpdateError!), findsOneWidget);
+      profileUpdateError = null;
+      await tap(tester, 'Simpan Profil');
+      expect(find.text('Profil Mahasiswa'), findsOneWidget);
+      expect(find.text('Bandung'), findsOneWidget);
+      expect(requests.where((r) => r.method == 'PATCH').map((r) => r.data), [
+        {'location': 'Bandung'},
+        {'location': 'Bandung'},
+      ]);
+      await tap(tester, 'Cerita & Rekomendasi');
+      expect(find.text('Hasil analisis'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'profile disables logout while pending and preserves failure and login',
+    (tester) async {
+      var result = Completer<void>();
+      logoutResult = () => result.future;
+      await open(tester, profileRoute);
+      await tap(tester, 'Keluar dari Akun');
+      final pending = find.widgetWithText(TextButton, 'Sedang keluar…');
+      expect(tester.widget<TextButton>(pending).onPressed, isNull);
+      result.completeError(const ServerException(message: 'Gagal keluar.'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gagal keluar.'), findsOneWidget);
+      expect(find.text('Halaman masuk'), findsNothing);
+      result = Completer<void>()..complete();
+      await tap(tester, 'Keluar dari Akun');
+      expect(find.text('Halaman masuk'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'incomplete profile skips apply, validates URL and patches profile',
