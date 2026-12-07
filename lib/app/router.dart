@@ -5,8 +5,10 @@ import '../features/auth/domain/entities/auth_user.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
 import '../features/auth/presentation/pages/forgot_password_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
+import '../features/auth/presentation/pages/mitra_invitation_page.dart';
 import '../features/auth/presentation/pages/register_page.dart';
 import '../features/company/presentation/pages/company_dashboard_page.dart';
+import '../features/company/presentation/pages/mitra_profile_onboarding_page.dart';
 import '../features/company/presentation/pages/company_notifications_page.dart';
 import '../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../features/dashboard/presentation/pages/job_detail_page.dart';
@@ -25,6 +27,8 @@ abstract class AppRoutePaths {
   static const String register = '/register';
   static const String forgotPassword = '/forgot-password';
   static const String dashboard = '/dashboard';
+  static const String mitraInvitation = '/mitra-invitation';
+  static const String mitraProfileOnboarding = '/mitra-profile-onboarding';
   static const String companyDashboard = '/company-dashboard';
   static const String companyNotifications = '$companyDashboard/notifications';
   static const String jobDetail = '/job-detail';
@@ -36,7 +40,8 @@ abstract class AppRoutePaths {
   static const String recommendationProcessing = '/recommendation/processing';
 
   static String? homeFor(AuthUser? user) => switch (user?.role) {
-    AuthRoles.mitra => companyDashboard,
+    AuthRoles.mitra =>
+      user!.needsMitraOnboarding ? mitraProfileOnboarding : companyDashboard,
     AuthRoles.mahasiswa => dashboard,
     _ => null,
   };
@@ -62,16 +67,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ? null
           : AppRoutePaths.homeFor(session.user);
       if (isSplash) return home ?? AppRoutePaths.onboarding;
+      if (home == AppRoutePaths.mitraProfileOnboarding) {
+        return path == home ? null : home;
+      }
 
       switch (path) {
         case AppRoutePaths.onboarding:
         case AppRoutePaths.login:
+        case AppRoutePaths.mitraInvitation:
         case AppRoutePaths.forgotPassword:
           return home;
         case AppRoutePaths.register:
           return session?.user.isMahasiswa == true && home != null
               ? AppRoutePaths.story
               : home;
+        case AppRoutePaths.mitraProfileOnboarding:
+          return home ?? AppRoutePaths.login;
         case AppRoutePaths.companyDashboard:
         case AppRoutePaths.companyNotifications:
           return home == AppRoutePaths.companyDashboard
@@ -106,6 +117,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutePaths.login,
         builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: AppRoutePaths.mitraInvitation,
+        builder: (context, state) => const MitraInvitationPage(),
+      ),
+      GoRoute(
+        path: AppRoutePaths.mitraProfileOnboarding,
+        builder: (context, state) => const MitraProfileOnboardingPage(),
       ),
       GoRoute(
         path: AppRoutePaths.register,

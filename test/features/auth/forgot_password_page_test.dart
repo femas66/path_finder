@@ -10,6 +10,9 @@ import 'package:path_finder/features/auth/presentation/providers/auth_providers.
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockForgotPasswordAuthRepository implements AuthRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
   bool failForgotPassword = false;
   bool failVerifyCode = false;
   bool failResetPassword = false;
@@ -56,8 +59,7 @@ class _MockForgotPasswordAuthRepository implements AuthRepository {
     required String email,
     required String password,
     bool rememberMe = false,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   Future<AuthSession?> register({
@@ -65,8 +67,7 @@ class _MockForgotPasswordAuthRepository implements AuthRepository {
     required String email,
     required String password,
     required String passwordConfirmation,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   Future<void> clearSession() async {}
@@ -101,9 +102,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            authRepositoryProvider.overrideWithValue(mockRepo),
-          ],
+          overrides: [authRepositoryProvider.overrideWithValue(mockRepo)],
           child: const MaterialApp(home: ForgotPasswordPage()),
         ),
       );
@@ -115,14 +114,14 @@ void main() {
       expect(find.text('Masuk'), findsOneWidget);
     });
 
-    testWidgets('shows validation errors on empty or invalid email format', (tester) async {
+    testWidgets('shows validation errors on empty or invalid email format', (
+      tester,
+    ) async {
       final mockRepo = _MockForgotPasswordAuthRepository();
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            authRepositoryProvider.overrideWithValue(mockRepo),
-          ],
+          overrides: [authRepositoryProvider.overrideWithValue(mockRepo)],
           child: const MaterialApp(home: ForgotPasswordPage()),
         ),
       );
@@ -142,14 +141,14 @@ void main() {
       );
     });
 
-    testWidgets('full 4-step forgot password flow succeeds seamlessly', (tester) async {
+    testWidgets('full 4-step forgot password flow succeeds seamlessly', (
+      tester,
+    ) async {
       final mockRepo = _MockForgotPasswordAuthRepository();
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            authRepositoryProvider.overrideWithValue(mockRepo),
-          ],
+          overrides: [authRepositoryProvider.overrideWithValue(mockRepo)],
           child: const MaterialApp(home: ForgotPasswordPage()),
         ),
       );
@@ -201,6 +200,7 @@ void main() {
 
       // Fix confirmation password
       await tester.enterText(passwordFields.at(1), 'newpassword123');
+      await tester.ensureVisible(find.text('SIMPAN PASSWORD'));
       await tester.tap(find.text('SIMPAN PASSWORD'));
       await tester.pumpAndSettle();
 
@@ -211,25 +211,30 @@ void main() {
       expect(find.text('MASUK SEKARANG'), findsOneWidget);
     });
 
-    testWidgets('shows error snackbar when email is not found (anti-bruteforce check)', (tester) async {
-      final mockRepo = _MockForgotPasswordAuthRepository()..failForgotPassword = true;
+    testWidgets(
+      'shows error snackbar when email is not found (anti-bruteforce check)',
+      (tester) async {
+        final mockRepo = _MockForgotPasswordAuthRepository()
+          ..failForgotPassword = true;
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            authRepositoryProvider.overrideWithValue(mockRepo),
-          ],
-          child: const MaterialApp(home: ForgotPasswordPage()),
-        ),
-      );
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [authRepositoryProvider.overrideWithValue(mockRepo)],
+            child: const MaterialApp(home: ForgotPasswordPage()),
+          ),
+        );
 
-      await tester.enterText(find.byType(TextFormField), 'tidakada@example.com');
-      await tester.tap(find.text('KIRIM KODE OTP'));
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextFormField),
+          'tidakada@example.com',
+        );
+        await tester.tap(find.text('KIRIM KODE OTP'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('email tidak ditemukan'), findsOneWidget);
-      // Stays on step 1
-      expect(find.text('Forgot Password'), findsOneWidget);
-    });
+        expect(find.text('email tidak ditemukan'), findsOneWidget);
+        // Stays on step 1
+        expect(find.text('Forgot Password'), findsOneWidget);
+      },
+    );
   });
 }

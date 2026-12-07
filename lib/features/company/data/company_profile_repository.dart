@@ -14,13 +14,18 @@ class CompanyProfileRepository {
   Future<AuthUser> profile(
     AuthSession session, {
     Map<String, String>? changes,
+    bool onboarding = false,
   }) async {
     try {
       final response = await _dio.request<dynamic>(
-        '/api/mitra/profile',
+        onboarding ? '/api/mitra/profile/onboarding' : '/api/mitra/profile',
         data: changes,
         options: Options(
-          method: changes == null ? 'GET' : 'PATCH',
+          method: onboarding
+              ? 'PUT'
+              : changes == null
+              ? 'GET'
+              : 'PATCH',
           headers: {'Authorization': 'Bearer ${session.token}'},
         ),
       );
@@ -34,6 +39,7 @@ class CompanyProfileRepository {
       final user = UserModel.fromJson(json).toEntity();
       if (json['id'] != session.user.id ||
           !user.isMitra ||
+          (onboarding && user.isProfileCompleted != true) ||
           json['name'] is! String ||
           user.name.trim().isEmpty ||
           json['email'] is! String ||

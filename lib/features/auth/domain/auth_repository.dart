@@ -23,6 +23,15 @@ abstract class AuthRepository {
     required String passwordConfirmation,
   });
 
+  Future<void> verifyMitraInvitation(String code);
+
+  Future<AuthSession> claimMitraInvitation({
+    required String code,
+    required String email,
+    required String password,
+    required String confirmPassword,
+  });
+
   Future<void> saveToken(String token);
 
   Future<String?> getToken();
@@ -39,10 +48,7 @@ abstract class AuthRepository {
 
   Future<void> forgotPassword(String email);
 
-  Future<bool> verifyResetCode({
-    required String email,
-    required String code,
-  });
+  Future<bool> verifyResetCode({required String email, required String code});
 
   Future<void> resetPassword({
     required String email,

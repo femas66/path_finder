@@ -9,13 +9,6 @@ import '../widgets/ml_processing_view.dart';
 import '../widgets/recommendation_failure_view.dart';
 import '../widgets/recommendation_card.dart';
 
-const Color _primary = Color(0xFF1D4ED8);
-const Color _warning = Color(0xFFF59E0B);
-const Color _textDark = Color(0xFF0F172A);
-const Color _textMuted = Color(0xFF64748B);
-const Color _border = Color(0xFFE2E8F0);
-const Color _surface = Colors.white;
-
 /// Halaman hasil analisis: daftar lowongan magang paling cocok.
 class RecommendationPage extends ConsumerWidget {
   const RecommendationPage({super.key});
@@ -219,15 +212,16 @@ class _ProfileSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final profile = recommendation.profile;
     final skills = [...profile.hardSkills, ...profile.softSkills];
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: _surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _border),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,13 +231,13 @@ class _ProfileSummary extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: _primary.withValues(alpha: 0.1),
+                  color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_awesome_rounded,
                   size: 18,
-                  color: _primary,
+                  color: colors.onPrimaryContainer,
                 ),
               ),
               const SizedBox(width: 10),
@@ -252,10 +246,10 @@ class _ProfileSummary extends StatelessWidget {
                   skills.isEmpty
                       ? 'Belum ada keahlian yang dikenali'
                       : '${skills.length} keahlian dikenali dari ceritamu',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: _textDark,
+                    color: colors.onSurface,
                   ),
                 ),
               ),
@@ -270,8 +264,8 @@ class _ProfileSummary extends StatelessWidget {
                   .map(
                     (skill) => _Chip(
                       label: skill,
-                      background: _primary.withValues(alpha: 0.08),
-                      foreground: _primary,
+                      background: colors.primaryContainer,
+                      foreground: colors.onPrimaryContainer,
                     ),
                   )
                   .toList(growable: false),
@@ -290,30 +284,33 @@ class _IncompleteProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFBEB),
+        color: colors.secondaryContainer,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _warning.withValues(alpha: 0.35)),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.tips_and_updates_rounded,
                 size: 20,
-                color: _warning,
+                color: colors.onSecondaryContainer,
               ),
               const SizedBox(width: 8),
-              Text(
-                'Ceritamu belum menyebut keahlian',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: _textDark,
+              Expanded(
+                child: Text(
+                  'Ceritamu belum menyebut keahlian',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: colors.onSecondaryContainer,
+                  ),
                 ),
               ),
             ],
@@ -323,17 +320,17 @@ class _IncompleteProfileCard extends StatelessWidget {
             'Sebutkan bahasa pemrograman, alat, atau bidang yang kamu kuasai — '
             'misalnya "saya memakai Go dan PostgreSQL" atau '
             '"saya mendesain antarmuka dengan Figma".',
-            style: TextStyle(fontSize: 13, height: 1.6, color: _textMuted),
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.6,
+              color: colors.onSecondaryContainer,
+            ),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: onFixStory,
             icon: const Icon(Icons.edit_rounded, size: 18),
             label: const Text('Perbaiki cerita'),
-            style: FilledButton.styleFrom(
-              backgroundColor: _warning,
-              foregroundColor: const Color(0xFF422006),
-            ),
           ),
         ],
       ),

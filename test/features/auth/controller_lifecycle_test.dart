@@ -13,6 +13,9 @@ import 'package:path_finder/features/story/presentation/providers/story_provider
 /// Repository dengan latensi, meniru request jaringan sungguhan.
 class _SlowAuthRepository implements AuthRepository {
   @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
   Future<AuthSession?> register({
     required String name,
     required String email,

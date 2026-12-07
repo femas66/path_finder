@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:path_finder/features/auth/domain/entities/auth_session.dart';
 import 'package:path_finder/features/auth/domain/entities/auth_user.dart';
 
+import '../../../../core/errors/app_exception.dart';
 import 'auth_providers.dart';
 
 part 'auth_controller.g.dart';
@@ -83,6 +84,42 @@ class AuthController extends _$AuthController {
     }
 
     return state.value;
+  }
+
+  Future<void> verifyMitraInvitation(String code) async {
+    if (state.isLoading || state.asData?.value != null) {
+      throw const UnauthorizedException(
+        message: 'Keluar sebelum memakai undangan.',
+      );
+    }
+    await ref.read(authRepositoryProvider).verifyMitraInvitation(code);
+  }
+
+  Future<void> claimMitraInvitation({
+    required String code,
+    required String email,
+    required String password,
+    required String confirmPassword,
+  }) async {
+    if (state.isLoading || state.asData?.value != null) {
+      throw const UnauthorizedException(
+        message: 'Keluar sebelum memakai undangan.',
+      );
+    }
+    state = const AsyncLoading();
+    final result = await AsyncValue.guard(() async {
+      return ref
+          .read(authRepositoryProvider)
+          .claimMitraInvitation(
+            code: code,
+            email: email,
+            password: password,
+            confirmPassword: confirmPassword,
+          );
+    });
+    if (!ref.mounted) return;
+    state = result;
+    if (result.hasError) throw result.error!;
   }
 
   bool applyMitraProfile(AuthSession expected, AuthUser user) {
