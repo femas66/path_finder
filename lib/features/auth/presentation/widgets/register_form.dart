@@ -119,7 +119,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
 
     return InputDecoration(
       hintText: hintText,
-      hintStyle: const TextStyle(fontSize: 14, color: Color(0xFFA0A5BA)),
+      hintStyle: const TextStyle(fontSize: 14, color: Color(0xFF475569)),
       suffixIcon: suffixIcon,
       filled: true,
       fillColor: const Color(0xFFF0F5FA),

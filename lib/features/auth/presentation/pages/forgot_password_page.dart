@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme.dart';
 import '../widgets/forgot_password_form.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
@@ -202,18 +203,21 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 440),
-                          child: ForgotPasswordForm(
-                            currentStep: _currentStep,
-                            onStepChanged: (newStep) {
-                              setState(() {
-                                _currentStep = newStep;
-                              });
-                            },
-                            onEmailChanged: (email) {
-                              setState(() {
-                                _email = email;
-                              });
-                            },
+                          child: Theme(
+                            data: AppTheme.lightTheme,
+                            child: ForgotPasswordForm(
+                              currentStep: _currentStep,
+                              onStepChanged: (newStep) {
+                                setState(() {
+                                  _currentStep = newStep;
+                                });
+                              },
+                              onEmailChanged: (email) {
+                                setState(() {
+                                  _email = email;
+                                });
+                              },
+                            ),
                           ),
                         ),
                       ),

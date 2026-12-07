@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/recommendation.dart';
 
-const Color _primary = Color(0xFF2373F4);
-const Color _success = Color(0xFF10B981);
-const Color _warning = Color(0xFFF59E0B);
+const Color _primary = Color(0xFF1D4ED8);
+const Color _success = Color(0xFF047857);
+const Color _warning = Color(0xFF92400E);
 const Color _textDark = Color(0xFF0F172A);
-const Color _textMuted = Color(0xFF64748B);
+const Color _textMuted = Color(0xFF475569);
 const Color _border = Color(0xFFE2E8F0);
 const Color _surface = Colors.white;
 
@@ -17,11 +17,7 @@ const Color _surface = Colors.white;
 /// sudah cocok dan yang masih perlu dipelajari ditampilkan di bawahnya agar
 /// kartu bisa dipakai ulang di katalog maupun di halaman hasil analisis.
 class RecommendationCard extends StatelessWidget {
-  const RecommendationCard({
-    super.key,
-    required this.item,
-    this.onTap,
-  });
+  const RecommendationCard({super.key, required this.item, this.onTap});
 
   final RecommendationItem item;
 
@@ -48,19 +44,21 @@ class RecommendationCard extends StatelessWidget {
               _ScoreBadge(score: item.matchingScore),
             ],
           ),
-          if (item.matchedSkills.isNotEmpty) ..._buildSkillSection(
-            title: null,
-            skills: item.matchedSkills,
-            background: _success.withValues(alpha: 0.1),
-            foreground: _success,
-            icon: Icons.check_rounded,
-          ),
-          if (item.missingSkills.isNotEmpty) ..._buildSkillSection(
-            title: 'Perlu dipelajari',
-            skills: item.missingSkills,
-            background: const Color(0xFFF1F5F9),
-            foreground: _textMuted,
-          ),
+          if (item.matchedSkills.isNotEmpty)
+            ..._buildSkillSection(
+              title: null,
+              skills: item.matchedSkills,
+              background: _success.withValues(alpha: 0.1),
+              foreground: _success,
+              icon: Icons.check_rounded,
+            ),
+          if (item.missingSkills.isNotEmpty)
+            ..._buildSkillSection(
+              title: 'Perlu dipelajari',
+              skills: item.missingSkills,
+              background: const Color(0xFFF1F5F9),
+              foreground: _textMuted,
+            ),
           if (item.readinessScore != null) ...[
             const SizedBox(height: 16),
             Row(
@@ -142,10 +140,7 @@ class RecommendationCard extends StatelessWidget {
         ],
         if (item.company.isNotEmpty) ...[
           const SizedBox(height: 10),
-          _MetaRow(
-            icon: Icons.business_center_outlined,
-            label: item.company,
-          ),
+          _MetaRow(icon: Icons.business_center_outlined, label: item.company),
         ],
         if (item.location.isNotEmpty) ...[
           const SizedBox(height: 4),
@@ -211,10 +206,10 @@ class _ScoreBadge extends StatelessWidget {
     final color = value == null
         ? _textMuted
         : value >= 70
-            ? _success
-            : value >= 40
-                ? _primary
-                : _warning;
+        ? _success
+        : value >= 40
+        ? _primary
+        : _warning;
 
     return Semantics(
       label: value == null
@@ -244,7 +239,7 @@ class _ScoreBadge extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
-                color: color.withValues(alpha: 0.85),
+                color: color,
               ),
             ),
           ],

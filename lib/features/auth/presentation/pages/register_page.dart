@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../app/router.dart';
+import '../../../../app/theme.dart';
 import '../widgets/register_form.dart';
 
 class RegisterPage extends StatelessWidget {
@@ -138,7 +139,10 @@ class RegisterPage extends StatelessWidget {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 440),
-                        child: const RegisterForm(),
+                        child: Theme(
+                          data: AppTheme.lightTheme,
+                          child: const RegisterForm(),
+                        ),
                       ),
                     ),
                   ),

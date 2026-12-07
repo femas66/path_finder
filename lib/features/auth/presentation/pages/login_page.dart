@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../app/theme.dart';
 import '../widgets/login_form.dart';
 
 class LoginPage extends StatelessWidget {
@@ -96,7 +97,10 @@ class LoginPage extends StatelessWidget {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 440),
-                        child: const LoginForm(),
+                        child: Theme(
+                          data: AppTheme.lightTheme,
+                          child: const LoginForm(),
+                        ),
                       ),
                     ),
                   ),

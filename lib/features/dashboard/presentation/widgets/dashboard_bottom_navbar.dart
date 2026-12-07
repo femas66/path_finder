@@ -48,13 +48,14 @@ class DashboardBottomNavbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: colors.surface,
         border: Border(
-          top: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
+          top: BorderSide(color: colors.outlineVariant, width: 1.0),
         ),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
             color: Color(0x0A000000),
             blurRadius: 16,
@@ -74,7 +75,7 @@ class DashboardBottomNavbar extends StatelessWidget {
               return Expanded(
                 child: InkWell(
                   onTap: () => onTap(index),
-                  splashColor: const Color(0xFF2373F4).withValues(alpha: 0.1),
+                  splashColor: colors.primary.withValues(alpha: 0.1),
                   highlightColor: Colors.transparent,
                   child: Center(
                     child: Column(
@@ -89,8 +90,8 @@ class DashboardBottomNavbar extends StatelessWidget {
                             key: ValueKey<bool>(isSelected),
                             size: 24,
                             color: isSelected
-                                ? const Color(0xFF2373F4)
-                                : const Color(0xFF94A3B8),
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -102,8 +103,8 @@ class DashboardBottomNavbar extends StatelessWidget {
                                 ? FontWeight.w700
                                 : FontWeight.w500,
                             color: isSelected
-                                ? const Color(0xFF2373F4)
-                                : const Color(0xFF94A3B8),
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
                           ),
                         ),
                       ],

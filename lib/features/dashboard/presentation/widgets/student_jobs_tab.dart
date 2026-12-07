@@ -50,7 +50,6 @@ class _StudentJobsTabState extends ConsumerState<StudentJobsTab> {
     final sen = GoogleFonts.sen();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
       appBar: const DashboardTabAppBar(title: 'Daftar Lowongan IT'),
       body: ListView(
         padding: const EdgeInsets.all(16),
