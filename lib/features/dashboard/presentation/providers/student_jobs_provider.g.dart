@@ -24,7 +24,7 @@ final class StudentJobsProvider
     required StudentJobsFamily super.from,
     required (int, String, String) super.argument,
   }) : super(
-         retry: null,
+         retry: _noRetry,
          name: r'studentJobsProvider',
          isAutoDispose: true,
          dependencies: null,
@@ -64,7 +64,7 @@ final class StudentJobsProvider
   }
 }
 
-String _$studentJobsHash() => r'a0d10ce49a45bba0226317bb1391e9570c5d3d2f';
+String _$studentJobsHash() => r'90c7d46bb57fbbb6a7db70add81cd9e8bcdabf34';
 
 final class StudentJobsFamily extends $Family
     with
@@ -74,7 +74,7 @@ final class StudentJobsFamily extends $Family
         > {
   StudentJobsFamily._()
     : super(
-        retry: null,
+        retry: _noRetry,
         name: r'studentJobsProvider',
         dependencies: null,
         $allTransitiveDependencies: null,

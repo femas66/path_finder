@@ -163,6 +163,7 @@ class _HomeTab extends ConsumerWidget {
               onAction: onNavigateToApplications,
             ),
             applications.when(
+              skipLoadingOnRefresh: false,
               loading: StudentLoading.new,
               error: (error, _) => StudentRetry(
                 error: error,
@@ -218,6 +219,7 @@ class _HomeTab extends ConsumerWidget {
               onAction: onNavigateToJobs,
             ),
             jobs.when(
+              skipLoadingOnRefresh: false,
               loading: StudentLoading.new,
               error: (error, _) => StudentRetry(
                 error: error,
@@ -428,6 +430,7 @@ class _ApplicationsTabState extends ConsumerState<_ApplicationsTab> {
     body: ref
         .watch(studentApplicationsProvider)
         .when(
+          skipLoadingOnRefresh: false,
           loading: StudentLoading.new,
           error: (error, _) => StudentRetry(
             error: error,

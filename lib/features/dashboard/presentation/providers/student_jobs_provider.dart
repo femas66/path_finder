@@ -5,7 +5,9 @@ import '../../data/student_jobs_repository.dart';
 
 part 'student_jobs_provider.g.dart';
 
-@riverpod
+Duration? _noRetry(int retryCount, Object error) => null;
+
+@Riverpod(retry: _noRetry)
 Future<StudentJobsPage> studentJobs(
   Ref ref,
   int page,
