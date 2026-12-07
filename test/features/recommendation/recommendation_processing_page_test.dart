@@ -52,7 +52,7 @@ void main() {
   late ProviderContainer container;
   final consent = DateTime.utc(2026);
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(WidgetTester tester, {double scale = 1}) async {
     repository = _Repository();
     container = ProviderContainer.test(
       overrides: [
@@ -63,6 +63,10 @@ void main() {
     final router = GoRouter(
       initialLocation: AppRoutePaths.recommendationProcessing,
       routes: [
+        GoRoute(
+          path: AppRoutePaths.story,
+          builder: (_, _) => const Scaffold(body: Text('Formulir cerita')),
+        ),
         GoRoute(
           path: AppRoutePaths.recommendationProcessing,
           builder: (_, _) => RecommendationProcessingPage(consentAt: consent),
@@ -90,7 +94,14 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+        ),
       ),
     );
     await tester.pump();
@@ -100,6 +111,43 @@ void main() {
     await tester.tap(find.text('Buka notifikasi'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('rejection offers retry, edit and home at 320px and 200%', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 480));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await open(tester, scale: 2);
+
+    void reject() => repository.requests.last.completeError(
+      const ValidationException(
+        message: 'Invalid recommendation request',
+        statusCode: 400,
+      ),
+    );
+
+    reject();
+    await tester.pumpAndSettle();
+    expect(find.text('Permintaan analisis ditolak'), findsOneWidget);
+    expect(find.text('Invalid recommendation request'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    final retry = find.text('Coba lagi');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pump();
+    expect(repository.requests, hasLength(2));
+    reject();
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Kembali ke Beranda'));
+    expect(tester.takeException(), isNull);
+    final edit = find.text('Ubah cerita');
+    await tester.ensureVisible(edit);
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    expect(find.text('Formulir cerita'), findsOneWidget);
+    expect(repository.requests, hasLength(2));
+  });
 
   testWidgets(
     'leave retains one request; completion opens results from inbox',
