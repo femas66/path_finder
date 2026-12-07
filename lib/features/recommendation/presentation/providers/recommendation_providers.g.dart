@@ -56,7 +56,7 @@ final class RecommendationRemoteSourceProvider
 }
 
 String _$recommendationRemoteSourceHash() =>
-    r'e762e36f17f5caf64d2bb72ff5832baecca34241';
+    r'de6a23970df2bddb4e68e8b8a9fbfd6462c34ad1';
 
 @ProviderFor(recommendationRepository)
 final recommendationRepositoryProvider = RecommendationRepositoryProvider._();

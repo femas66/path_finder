@@ -1,6 +1,5 @@
 abstract class AuthRoles {
   static const String mitra = 'mitra';
-  static const String perusahaan = 'perusahaan';
   static const String mahasiswa = 'mahasiswa';
 }
 
@@ -33,20 +32,9 @@ class AuthUser {
 
   bool get isAdmin => role.toLowerCase().trim() == 'admin';
 
-  /// Mitra sama dengan perusahaan
-  bool get isMitra {
-    final r = role.toLowerCase().trim();
-    return r == AuthRoles.mitra ||
-        r == AuthRoles.perusahaan ||
-        r == 'company';
-  }
-
-  bool get isMahasiswa {
-    final r = role.toLowerCase().trim();
-    return r == AuthRoles.mahasiswa ||
-        r == 'student' ||
-        r == 'user';
-  }
+  bool get isMitra => role == AuthRoles.mitra;
+  bool get isMahasiswa => role == AuthRoles.mahasiswa;
+  bool get canUseMobile => isMitra || isMahasiswa;
 
   AuthUser copyWith({
     String? id,

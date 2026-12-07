@@ -97,11 +97,14 @@ void main() {
                 FakeJobsRepository(),
               ),
             ],
-            child: MaterialApp.router(routerConfig: appRouter),
+            child: Consumer(
+              builder: (_, ref, _) => MaterialApp.router(
+                routerConfig: ref.watch(appRouterProvider),
+              ),
+            ),
           ),
         );
 
-        appRouter.go(AppRoutePaths.companyDashboard);
         await tester.pumpAndSettle();
 
         await tester.tap(find.byIcon(Icons.notifications_outlined));

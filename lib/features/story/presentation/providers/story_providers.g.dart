@@ -54,7 +54,7 @@ final class StoryRemoteSourceProvider
   }
 }
 
-String _$storyRemoteSourceHash() => r'b4e036fc6480c2230e00588f7a3da54b4bfff003';
+String _$storyRemoteSourceHash() => r'513301a552f4fc98508d92fec309c87ee58525ee';
 
 @ProviderFor(storyRepository)
 final storyRepositoryProvider = StoryRepositoryProvider._();

@@ -9,24 +9,24 @@ part of 'network_providers.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 
-@ProviderFor(dioClient)
-final dioClientProvider = DioClientProvider._();
+@ProviderFor(plainDioClient)
+final plainDioClientProvider = PlainDioClientProvider._();
 
-final class DioClientProvider extends $FunctionalProvider<Dio, Dio, Dio>
+final class PlainDioClientProvider extends $FunctionalProvider<Dio, Dio, Dio>
     with $Provider<Dio> {
-  DioClientProvider._()
+  PlainDioClientProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'dioClientProvider',
+        name: r'plainDioClientProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$dioClientHash();
+  String debugGetCreateSourceHash() => _$plainDioClientHash();
 
   @$internal
   @override
@@ -35,7 +35,7 @@ final class DioClientProvider extends $FunctionalProvider<Dio, Dio, Dio>
 
   @override
   Dio create(Ref ref) {
-    return dioClient(ref);
+    return plainDioClient(ref);
   }
 
   /// {@macro riverpod.override_with_value}
@@ -47,4 +47,4 @@ final class DioClientProvider extends $FunctionalProvider<Dio, Dio, Dio>
   }
 }
 
-String _$dioClientHash() => r'968186b990d720ea58980f3833dfd11f195297c2';
+String _$plainDioClientHash() => r'fe3296b38cf19a6e8f605aa7c4320f6d116f21c0';

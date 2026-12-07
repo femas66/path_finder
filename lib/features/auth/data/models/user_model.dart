@@ -32,13 +32,15 @@ class UserModel {
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
-      role: json['role']?.toString() ?? 'mahasiswa',
+      role: json['role']?.toString() ?? '',
       nim: json['nim']?.toString(),
-      profilePicture: json['profile_picture']?.toString() ??
+      profilePicture:
+          json['profile_picture']?.toString() ??
           json['foto_profile']?.toString(),
       location: json['location']?.toString() ?? json['lokasi']?.toString(),
       cv: json['cv']?.toString(),
-      portfolioUrl: json['portfolio_url']?.toString() ??
+      portfolioUrl:
+          json['portfolio_url']?.toString() ??
           json['link_portofolio']?.toString(),
       createdAt: json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
