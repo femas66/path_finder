@@ -64,6 +64,7 @@ void main() {
   late List<Map<String, dynamic>> applications;
   late bool rejectApply;
   late bool failHomeReads;
+  Completer<void>? applicationsResponse;
   late String jobStatus;
   late String detailJobId;
   Recommendation? recommendation;
@@ -74,14 +75,18 @@ void main() {
     applications = [];
     rejectApply = false;
     failHomeReads = false;
+    applicationsResponse = null;
     jobStatus = 'aktif';
     detailJobId = 'job-1';
     recommendation = null;
     dio = Dio();
     dio.interceptors.add(
       InterceptorsWrapper(
-        onRequest: (request, handler) {
+        onRequest: (request, handler) async {
           requests.add(request);
+          if (request.path == '/api/mahasiswa/applications') {
+            await applicationsResponse?.future;
+          }
           if (failHomeReads &&
               (request.path == '/api/jobs' ||
                   request.path == '/api/mahasiswa/applications')) {
@@ -183,7 +188,8 @@ void main() {
         ),
         GoRoute(
           path: AppRoutePaths.recommendation,
-          builder: (_, _) => const Scaffold(body: Text('Hasil analisis')),
+          builder: (_, _) =>
+              Scaffold(appBar: AppBar(title: const Text('Hasil analisis'))),
         ),
         GoRoute(
           path: AppRoutePaths.studentProfile,
@@ -210,7 +216,9 @@ void main() {
       ),
     );
     await tester.pump();
-    if (!failHomeReads) await tester.pumpAndSettle();
+    if (!failHomeReads && applicationsResponse == null) {
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> tap(WidgetTester tester, String text) async {
@@ -242,6 +250,57 @@ void main() {
     },
   );
 
+  for (final hasAnalysis in [false, true]) {
+    testWidgets('home omits empty sections and gaps (analysis: $hasAnalysis)', (
+      tester,
+    ) async {
+      if (hasAnalysis) {
+        recommendation = RecommendationModel.fromJson({
+          'student_id': 'student-1',
+          'items': [],
+        }).toEntity();
+      }
+      applicationsResponse = Completer<void>();
+      await open(tester);
+      expect(find.text('Status Lamaran Terkini'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      applicationsResponse!.complete();
+      await tester.pumpAndSettle();
+
+      for (final text in [
+        'Status Lamaran Terkini',
+        'Lihat Semua',
+        'Belum ada lamaran.',
+        'Rekomendasi Lowongan Untukmu',
+        'Lihat Analisis',
+        'Analisis cerita untuk melihat rekomendasi.',
+        'Belum ada lowongan yang direkomendasikan.',
+      ]) {
+        expect(find.text(text), findsNothing);
+      }
+      final banner = find
+          .ancestor(
+            of: find.text('Ceritakan Dirimu untuk Rekomendasi Lowongan'),
+            matching: find.byType(Container),
+          )
+          .first;
+      final jobsHeader = find
+          .ancestor(of: find.text('Lowongan Aktif'), matching: find.byType(Row))
+          .first;
+      expect(
+        tester.getTopLeft(jobsHeader).dy - tester.getBottomLeft(banner).dy,
+        24,
+      );
+      expect(find.text('Buka Cerita Diri'), findsOneWidget);
+      expect(find.byTooltip('Status Analisis'), findsOneWidget);
+      await tap(tester, 'Eksplorasi');
+      expect(find.text('Filter AI'), findsOneWidget);
+      await tap(tester, 'Lamaran');
+      expect(find.text('Riwayat Lamaran'), findsOneWidget);
+      expect(find.text('Belum ada lamaran.'), findsOneWidget);
+    });
+  }
+
   testWidgets('failed home reads wait for manual retry', (tester) async {
     failHomeReads = true;
     await open(tester);
@@ -262,6 +321,7 @@ void main() {
       findsNWidgets(2),
     );
     expect(find.text('Coba Lagi'), findsNWidgets(2));
+    expect(find.text('Status Lamaran Terkini'), findsOneWidget);
 
     failHomeReads = false;
     await tap(tester, 'Coba Lagi');
@@ -270,7 +330,8 @@ void main() {
       requests.map((request) => request.path),
       unorderedEquals([...paths, ...paths]),
     );
-    expect(find.text('Belum ada lamaran.'), findsOneWidget);
+    expect(find.text('Status Lamaran Terkini'), findsNothing);
+    expect(find.text('Belum ada lamaran.'), findsNothing);
     expect(find.text('Lowongan API 1'), findsOneWidget);
   });
 
@@ -287,10 +348,8 @@ void main() {
     expect(find.text('Halo, Mahasiswa 👋'), findsOneWidget);
     expect(find.text('Lamaran API'), findsOneWidget);
     expect(find.text('Diterima'), findsOneWidget);
-    expect(
-      find.text('Analisis cerita untuk melihat rekomendasi.'),
-      findsOneWidget,
-    );
+    expect(find.text('Status Lamaran Terkini'), findsOneWidget);
+    expect(find.text('Rekomendasi Lowongan Untukmu'), findsNothing);
     expect(
       requests.map((r) => r.path),
       unorderedEquals(['/api/jobs', '/api/mahasiswa/applications']),
@@ -327,6 +386,12 @@ void main() {
     recommendation = analysis('student-1', 1);
     await open(tester);
     expect(find.text('1% Cocok dengan Ceritamu'), findsOneWidget);
+    expect(find.text('Status Lamaran Terkini'), findsNothing);
+    expect(find.text('Rekomendasi Lowongan Untukmu'), findsOneWidget);
+    await tap(tester, 'Lihat Analisis');
+    expect(find.text('Hasil analisis'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tap(tester, 'Lowongan');
     expect(find.text('1% Cocok dengan Ceritamu'), findsOneWidget);
     await tap(tester, 'Filter AI');
@@ -463,7 +528,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('Flutter API'), findsOneWidget);
-      await tap(tester, 'Lamaran');
+      await tap(tester, 'Lihat Semua');
       expect(find.text('Riwayat Lamaran'), findsOneWidget);
       expect(find.text('Flutter API'), findsOneWidget);
       expect(find.text('Seleksi Berkas'), findsNothing);
