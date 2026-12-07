@@ -24,6 +24,10 @@ class FakeJobsRepository implements CompanyJobsRepository {
   bool firstClosed = false;
   final statusChanges = <(String, bool, String)>[];
   final creates = <CreateCompanyJob>[];
+  final updates = <(String, CreateCompanyJob, String)>[];
+  final deletes = <(String, String)>[];
+  CompanyJob? updated;
+  Object? mutationError;
   Completer<CompanyJob>? pendingCreate;
   Completer<CompanyJobsPage>? pendingList;
   @override
@@ -36,8 +40,11 @@ class FakeJobsRepository implements CompanyJobsRepository {
     if (pendingList != null) return pendingList!.future;
     if (fail) throw StateError('offline');
     final items = closed
-        ? [if (!empty && firstClosed) jobFixture('job-1', true)]
-        : [if (!empty && !(page == 1 && firstClosed)) jobFixture('job-$page')];
+        ? [if (!empty && firstClosed) updated ?? jobFixture('job-1', true)]
+        : [
+            if (!empty && !(page == 1 && firstClosed))
+              updated ?? jobFixture('job-$page'),
+          ];
     return CompanyJobsPage(
       items,
       page,
@@ -59,6 +66,36 @@ class FakeJobsRepository implements CompanyJobsRepository {
     statusChanges.add((id, closed, token));
     if (fail) throw StateError('offline');
     firstClosed = closed;
+  }
+
+  @override
+  Future<CompanyJob> update(
+    CompanyJob original,
+    CreateCompanyJob input, {
+    required String token,
+  }) async {
+    updates.add((original.id, input, token));
+    if (mutationError case final error?) throw error;
+    return updated = CompanyJob(
+      id: original.id,
+      title: input.title,
+      category: input.category,
+      description: input.description,
+      location: input.location,
+      workType: input.workType,
+      requiredSkills: input.requiredSkills,
+      optionalSkills: input.optionalSkills,
+      company: original.company,
+      status: original.status,
+      sourceUrl: input.sourceUrl,
+    );
+  }
+
+  @override
+  Future<void> delete(String id, {required String token}) async {
+    deletes.add((id, token));
+    if (mutationError case final error?) throw error;
+    empty = true;
   }
 
   @override

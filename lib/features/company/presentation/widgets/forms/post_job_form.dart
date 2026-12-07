@@ -6,8 +6,15 @@ import '../../../domain/models/company_job.dart';
 import '../../providers/company_jobs_provider.dart';
 
 class PostJobForm extends ConsumerStatefulWidget {
-  const PostJobForm({super.key, required this.onSubmitSuccess});
+  const PostJobForm({
+    super.key,
+    required this.onSubmitSuccess,
+    this.original,
+    this.onUpdate,
+  });
   final ValueChanged<CompanyJob> onSubmitSuccess;
+  final CompanyJob? original;
+  final Future<CompanyJob?> Function(CreateCompanyJob)? onUpdate;
   @override
   ConsumerState<PostJobForm> createState() => _PostJobFormState();
 }
@@ -27,9 +34,40 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
   };
   String? _category;
   String? _workType;
-  List<String> _skills(String name) => _fields[name]!.text.trim().isEmpty
-      ? []
-      : _fields[name]!.text.split(',').map((s) => s.trim()).toList();
+  bool _saving = false;
+  Object? _editError;
+
+  List<String> _skills(String name) {
+    final text = _fields[name]!.text;
+    final original = widget.original;
+    if (original != null) {
+      final skills = name == 'required_skills'
+          ? original.requiredSkills
+          : original.optionalSkills;
+      if (text == skills.join('\n')) return skills;
+    }
+    return text.trim().isEmpty
+        ? []
+        : text
+              .split(original == null ? ',' : '\n')
+              .map((s) => s.trim())
+              .toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final job = widget.original;
+    if (job == null) return;
+    _category = jobCategories.contains(job.category) ? job.category : null;
+    _fields['title']!.text = job.title;
+    _fields['description']!.text = job.description;
+    _fields['location']!.text = job.location;
+    _fields['work_type'] = TextEditingController(text: job.workType);
+    _fields['required_skills']!.text = job.requiredSkills.join('\n');
+    _fields['optional_skills']!.text = job.optionalSkills.join('\n');
+    _fields['source_url']!.text = job.sourceUrl;
+  }
 
   @override
   void dispose() {
@@ -40,21 +78,35 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    final job = await ref
-        .read(createJobProvider.notifier)
-        .submit(
-          CreateCompanyJob(
-            title: _fields['title']!.text,
-            category: _category!,
-            description: _fields['description']!.text,
-            location: _fields['location']!.text,
-            workType: _workType!,
-            requiredSkills: _skills('required_skills'),
-            optionalSkills: _skills('optional_skills'),
-            sourceUrl: _fields['source_url']!.text,
-          ),
-        );
+    if (_saving || !_formKey.currentState!.validate()) return;
+    final input = CreateCompanyJob(
+      title: _fields['title']!.text,
+      category: _category!,
+      description: _fields['description']!.text,
+      location: _fields['location']!.text,
+      workType: _fields['work_type']?.text ?? _workType!,
+      requiredSkills: _skills('required_skills'),
+      optionalSkills: _skills('optional_skills'),
+      sourceUrl: _fields['source_url']!.text,
+    );
+    final update = widget.onUpdate;
+    if (update != null) {
+      setState(() {
+        _saving = true;
+        _editError = null;
+      });
+      CompanyJob? job;
+      try {
+        job = await update(input);
+      } catch (error) {
+        if (mounted) _editError = error;
+      } finally {
+        if (mounted) setState(() => _saving = false);
+      }
+      if (mounted && job != null) widget.onSubmitSuccess(job);
+      return;
+    }
+    final job = await ref.read(createJobProvider.notifier).submit(input);
     if (!mounted || job == null) return;
     for (final field in _fields.values) {
       field.clear();
@@ -78,8 +130,10 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
     final controlBorder = theme.brightness == Brightness.light
         ? const Color(0xFF949494)
         : colors.outline;
-    final submission = ref.watch(createJobProvider);
-    final busy = submission.isLoading;
+    final editing = widget.original != null;
+    final submission = editing ? null : ref.watch(createJobProvider);
+    final busy = _saving || submission?.isLoading == true;
+    final error = editing ? _editError : submission?.error;
     final text = theme.textTheme;
     final secondary = TextStyle(color: colors.onSurfaceVariant);
     final radius = BorderRadius.circular(12);
@@ -224,7 +278,7 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
       ),
     );
 
-    return Form(
+    final form = Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -245,15 +299,23 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
               'Pilih kategori resmi',
               hint: 'Pilih kategori',
             ),
-            select(
-              'work_type',
-              'Tipe kerja',
-              _workType,
-              const ['Remote', 'Onsite', 'Hybrid'],
-              (v) => _workType = v,
-              'Pilih tipe kerja',
-              hint: 'Cth. Hybrid',
-            ),
+            if (editing)
+              field(
+                'work_type',
+                'Tipe kerja',
+                (v) => CreateCompanyJob.textError(v ?? '', 1, 50),
+                hint: 'Cth. Hybrid',
+              )
+            else
+              select(
+                'work_type',
+                'Tipe kerja',
+                _workType,
+                const ['Remote', 'Onsite', 'Hybrid'],
+                (v) => _workType = v,
+                'Pilih tipe kerja',
+                hint: 'Cth. Hybrid',
+              ),
             field(
               'location',
               'Lokasi',
@@ -277,8 +339,11 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
                 _skills('required_skills'),
                 required: true,
               ),
-              hint: 'Cth. Flutter, Dart',
-              helper: 'Pisahkan dengan koma.',
+              hint: editing ? 'Cth. Flutter' : 'Cth. Flutter, Dart',
+              helper: editing
+                  ? 'Satu keahlian per baris.'
+                  : 'Pisahkan dengan koma.',
+              lines: editing ? 2 : 1,
             ),
             field(
               'optional_skills',
@@ -288,7 +353,10 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
                 required: false,
               ),
               hint: 'Cth. Git',
-              helper: 'Pisahkan dengan koma.',
+              helper: editing
+                  ? 'Satu keahlian per baris.'
+                  : 'Pisahkan dengan koma.',
+              lines: editing ? 2 : 1,
             ),
           ]),
           const SizedBox(height: 16),
@@ -302,13 +370,13 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
             ),
           ]),
           const SizedBox(height: 24),
-          if (submission.hasError)
+          if (error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Semantics(
                 liveRegion: true,
                 child: Text(
-                  ErrorMapper.fromObject(submission.error!).message,
+                  ErrorMapper.fromObject(error).message,
                   style: TextStyle(color: colors.error),
                 ),
               ),
@@ -322,7 +390,11 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
             child: Semantics(
               liveRegion: busy,
               child: Text(
-                busy ? 'Menyimpan...' : 'Publikasikan Lowongan',
+                busy
+                    ? 'Menyimpan...'
+                    : editing
+                    ? 'Simpan Perubahan'
+                    : 'Publikasikan Lowongan',
                 textAlign: TextAlign.center,
               ),
             ),
@@ -330,5 +402,6 @@ class _PostJobFormState extends ConsumerState<PostJobForm> {
         ],
       ),
     );
+    return editing ? PopScope(canPop: !_saving, child: form) : form;
   }
 }

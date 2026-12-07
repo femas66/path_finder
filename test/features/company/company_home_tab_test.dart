@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path_finder/core/errors/app_exception.dart';
 import 'package:path_finder/features/auth/presentation/providers/auth_controller.dart';
 import 'package:path_finder/features/company/domain/company_jobs_repository.dart';
 import 'package:path_finder/features/company/presentation/providers/company_jobs_provider.dart';
@@ -164,6 +165,107 @@ void main() {
       expect(repo.statusChanges.last, ('job-1', false, 'test'));
       expect(find.text('2 lowongan aktif'), findsOneWidget);
       expect(find.text('Belum ada lowongan ditutup.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'edit preloads a closed vacancy, keeps failed draft and refreshes on success',
+    (tester) async {
+      final repo = FakeJobsRepository()..firstClosed = true;
+      await mount(tester, repo);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ditutup'));
+      await tester.pumpAndSettle();
+      final edit = find.text('Edit');
+      await tester.ensureVisible(edit);
+      await tester.tap(edit);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Lowongan'), findsOneWidget);
+      expect(find.text('Hybrid'), findsOneWidget);
+      final title = find.byKey(const Key('title'));
+      expect(
+        tester.widget<TextFormField>(title).controller!.text,
+        'Flutter Intern job-1',
+      );
+      await tester.enterText(title, 'x');
+      final submit = find.text('Simpan Perubahan');
+      Future<void> save() async {
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await Scrollable.ensureVisible(tester.element(submit), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(submit);
+        await tester.pumpAndSettle();
+      }
+
+      await save();
+      expect(find.text('Isi 3–150 karakter'), findsOneWidget);
+      expect(repo.updates, isEmpty);
+      await tester.ensureVisible(title);
+      await tester.enterText(title, 'Flutter Engineer Intern');
+      repo.mutationError = const ValidationException(
+        message: 'Perubahan ditolak',
+      );
+      await save();
+      expect(find.text('Perubahan ditolak'), findsOneWidget);
+      expect(
+        tester.widget<TextFormField>(title).controller!.text,
+        'Flutter Engineer Intern',
+      );
+      repo.mutationError = null;
+      await save();
+      expect(repo.updates.last.$1, 'job-1');
+      expect(repo.updates.last.$3, 'test');
+      expect(repo.creates, isEmpty);
+      expect(repo.statusChanges, isEmpty);
+      expect(find.text('Flutter Engineer Intern'), findsOneWidget);
+      expect(find.text('Buka Kembali'), findsOneWidget);
+      expect(find.text('1 lowongan aktif'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'delete requires confirmation; server rejection leaves the vacancy visible',
+    (tester) async {
+      final repo = FakeJobsRepository();
+      await mount(tester, repo);
+      await tester.pumpAndSettle();
+      Future<void> openDelete() async {
+        final delete = find.text('Hapus');
+        await tester.ensureVisible(delete);
+        await tester.tap(delete);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('riwayat lamarannya akan dihapus permanen'),
+          findsOneWidget,
+        );
+      }
+
+      await openDelete();
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(repo.deletes, isEmpty);
+      await openDelete();
+      repo.mutationError = const ValidationException(
+        message: 'Lowongan masih memiliki pelamar aktif',
+      );
+      await tester.tap(find.text('Hapus Lowongan'));
+      await tester.pumpAndSettle();
+      expect(repo.deletes, [('job-1', 'test')]);
+      expect(
+        find.text('Lowongan masih memiliki pelamar aktif'),
+        findsOneWidget,
+      );
+      expect(find.text('Flutter Intern job-1'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await openDelete();
+      repo.mutationError = null;
+      await tester.tap(find.text('Hapus Lowongan'));
+      await tester.pumpAndSettle();
+      expect(repo.deletes, [('job-1', 'test'), ('job-1', 'test')]);
+      expect(find.text('Flutter Intern job-1'), findsNothing);
+      expect(find.text('0 lowongan aktif'), findsOneWidget);
     },
   );
 
