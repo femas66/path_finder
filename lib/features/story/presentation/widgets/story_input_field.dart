@@ -32,15 +32,25 @@ class StoryInputField extends StatelessWidget {
     if (text.isEmpty) {
       return 'Cerita tidak boleh kosong';
     }
-    if (text.length < minLength) {
-      final remaining = minLength - text.length;
+    if (text.runes.length < minLength) {
+      final remaining = minLength - text.runes.length;
       return 'Tulis minimal $minLength karakter (kurang $remaining karakter)';
     }
-    if (text.length > maxLength) {
+    if (_storedLength(text) > maxLength) {
       return 'Cerita maksimal $maxLength karakter';
     }
     return null;
   }
+
+  // Go escapes these characters before checking the stored Unicode length.
+  static int _storedLength(String text) =>
+      text.runes.length +
+      RegExp(r'''[&<>"']''')
+          .allMatches(text)
+          .fold(
+            0,
+            (extra, match) => extra + ('<>'.contains(match[0]!) ? 3 : 4),
+          );
 
   @override
   Widget build(BuildContext context) {
@@ -55,15 +65,10 @@ class StoryInputField extends StatelessWidget {
           maxLength: maxLength,
           keyboardType: TextInputType.multiline,
           textCapitalization: TextCapitalization.sentences,
-          inputFormatters: [
-            LengthLimitingTextInputFormatter(maxLength),
-          ],
+          inputFormatters: [LengthLimitingTextInputFormatter(maxLength)],
           onChanged: onChanged,
-          validator: (value) => validate(
-            value,
-            minLength: minLength,
-            maxLength: maxLength,
-          ),
+          validator: (value) =>
+              validate(value, minLength: minLength, maxLength: maxLength),
           style: GoogleFonts.sen(
             fontSize: 14,
             height: 1.6,
@@ -94,12 +99,17 @@ class StoryInputField extends StatelessWidget {
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: controller,
           builder: (context, value, _) {
-            final length = value.text.trim().length;
-            final isTooShort = length < minLength;
+            final text = value.text.trim();
+            final rawLength = text.runes.length;
+            final length = _storedLength(text);
+            final isTooShort = rawLength < minLength;
+            final isTooLong = length > maxLength;
             final isNearLimit = length >= (maxLength * 0.95).round();
 
             final Color counterColor;
-            if (isNearLimit) {
+            if (isTooLong) {
+              counterColor = const Color(0xFFDC2626);
+            } else if (isNearLimit) {
               counterColor = const Color(0xFFD97706);
             } else if (length == 0) {
               counterColor = const Color(0xFF94A3B8);
@@ -112,7 +122,7 @@ class StoryInputField extends StatelessWidget {
             return Row(
               children: [
                 Icon(
-                  isTooShort
+                  isTooShort || isTooLong
                       ? Icons.info_outline_rounded
                       : Icons.check_circle_outline_rounded,
                   size: 14,
@@ -121,9 +131,11 @@ class StoryInputField extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    isTooShort
+                    isTooLong
+                        ? 'Cerita melebihi batas penyimpanan.'
+                        : isTooShort
                         ? 'Minimal $minLength karakter · kurang '
-                            '${minLength - length} lagi'
+                              '${minLength - rawLength} lagi'
                         : 'Ceritamu sudah cukup panjang untuk dianalisis',
                     style: GoogleFonts.sen(
                       fontSize: 11.5,

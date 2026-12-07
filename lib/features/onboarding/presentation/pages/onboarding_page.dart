@@ -64,10 +64,10 @@ class OnboardingPage extends StatelessWidget {
               decoration: pageDecoration,
             ),
 
-            // Slide 3: Rekomendasi Karir yang Tepat
+            // Slide 3: Rekomendasi Lowongan Magang
             PageViewModel(
-              title: 'Rekomendasi Karir yang Tepat',
-              body: 'AI menganalisis ceritamu untuk memberikan rekomendasi bidang IT terbaik beserta langkah awal untuk memulainya.',
+              title: 'Rekomendasi Lowongan Magang',
+              body: 'Setelah kamu setuju, PathFinder mencocokkan keahlian dalam ceritamu dengan lowongan dan menampilkan hasil yang tersedia.',
               image: Image.asset(
                 'assets/onboarding/undraw_career-growth_wjul.png',
                 height: 220,

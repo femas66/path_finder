@@ -40,7 +40,17 @@ class StoryModel {
   UserStory toEntity() {
     return UserStory(
       id: id,
-      content: content,
+      // Go persists html.EscapeString output; edit the original text, not its escape sequences.
+      content: content.replaceAllMapped(
+        RegExp(r'&(?:amp|lt|gt|#34|#39);'),
+        (match) => const {
+          '&amp;': '&',
+          '&lt;': '<',
+          '&gt;': '>',
+          '&#34;': '"',
+          '&#39;': "'",
+        }[match[0]]!,
+      ),
       wordCount: wordCount,
       analysisStatus: analysisStatus,
       createdAt: createdAt != null ? DateTime.tryParse(createdAt!) : null,

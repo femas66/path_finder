@@ -90,7 +90,6 @@ class _LoginFormState extends ConsumerState<LoginForm> {
     } catch (error, stackTrace) {
       if (!mounted) return;
 
-      debugPrint('LoginForm error: $error\n$stackTrace');
       final exception = ErrorMapper.fromObject(error, stackTrace);
 
       ScaffoldMessenger.of(context).showSnackBar(

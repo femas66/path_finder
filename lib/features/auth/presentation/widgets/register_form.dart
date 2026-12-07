@@ -93,8 +93,6 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
     } catch (error, stackTrace) {
       if (!mounted) return;
 
-      // Selalu tampilkan pesan dari ErrorMapper agar penyebab asli terlihat.
-      debugPrint('RegisterForm error: $error\n$stackTrace');
       final message = ErrorMapper.fromObject(error, stackTrace).message;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -166,7 +164,8 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             validator: (value) {
               final text = value?.trim() ?? '';
               if (text.isEmpty) return 'Nama lengkap tidak boleh kosong';
-              if (text.length < 3) return 'Nama minimal 3 karakter';
+              if (text.runes.length < 3) return 'Nama minimal 3 karakter';
+              if (text.runes.length > 100) return 'Nama maksimal 100 karakter';
               return null;
             },
           ),
@@ -183,6 +182,7 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             validator: (value) {
               final text = value?.trim() ?? '';
               if (text.isEmpty) return 'Email tidak boleh kosong';
+              if (text.runes.length > 100) return 'Email maksimal 100 karakter';
               if (!_emailPattern.hasMatch(text)) {
                 return 'Masukkan alamat email yang valid';
               }
@@ -215,7 +215,10 @@ class _RegisterFormState extends ConsumerState<RegisterForm> {
             validator: (value) {
               final text = value ?? '';
               if (text.isEmpty) return 'Kata sandi tidak boleh kosong';
-              if (text.length < 8) return 'Kata sandi minimal 8 karakter';
+              if (text.runes.length < 8) return 'Kata sandi minimal 8 karakter';
+              if (text.runes.length > 100) {
+                return 'Kata sandi maksimal 100 karakter';
+              }
               return null;
             },
           ),

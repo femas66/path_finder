@@ -132,7 +132,7 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
         SnackBar(
           backgroundColor: const Color(0xFF16A34A),
           content: Text(
-            'Kode verifikasi 6-digit telah dikirim ke $email',
+            'Permintaan kode diterima. Periksa kotak masuk atau spam.',
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -179,7 +179,9 @@ class _ForgotPasswordFormState extends ConsumerState<ForgotPasswordForm> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           backgroundColor: Color(0xFF16A34A),
-          content: Text('Kode verifikasi baru telah dikirimkan ke email Anda.'),
+          content: Text(
+            'Permintaan kode baru diterima. Periksa kotak masuk atau spam.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );

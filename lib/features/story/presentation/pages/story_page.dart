@@ -7,23 +7,63 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../recommendation/presentation/providers/recommendation_controller.dart';
 import '../../../../app/router.dart';
 import '../../../../core/errors/error_mapper.dart';
+import '../../domain/entities/user_story.dart';
 import '../providers/story_controller.dart';
+import '../providers/story_providers.dart';
 import '../widgets/story_input_field.dart';
 
 /// Form satu halaman untuk menuliskan cerita diri.
 ///
 /// Halaman ini menjadi langkah pertama setelah pengguna mendaftar akun:
 /// narasi yang diketik di sini dikirim ke backend untuk dianalisis NLP.
-class StoryPage extends ConsumerStatefulWidget {
+class StoryPage extends ConsumerWidget {
   const StoryPage({super.key});
 
   @override
-  ConsumerState<StoryPage> createState() => _StoryPageState();
+  Widget build(BuildContext context, WidgetRef ref) => ref
+      .watch(currentStoryProvider)
+      .when(
+        loading: () => Scaffold(
+          appBar: AppBar(title: const Text('Cerita Diri')),
+          body: const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Memuat cerita'),
+          ),
+        ),
+        error: (error, _) => Scaffold(
+          appBar: AppBar(title: const Text('Cerita Diri')),
+          body: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(ErrorMapper.fromObject(error).message),
+              TextButton(
+                onPressed: () => ref.invalidate(currentStoryProvider),
+                child: const Text('Coba Lagi'),
+              ),
+              TextButton(
+                onPressed: () => context.go(AppRoutePaths.dashboard),
+                child: const Text('Kembali ke Beranda'),
+              ),
+            ],
+          ),
+        ),
+        data: (story) => _StoryForm(key: ValueKey(story?.id), story: story),
+      );
 }
 
-class _StoryPageState extends ConsumerState<StoryPage> {
+class _StoryForm extends ConsumerStatefulWidget {
+  const _StoryForm({super.key, required this.story});
+
+  final UserStory? story;
+
+  @override
+  ConsumerState<_StoryForm> createState() => _StoryFormState();
+}
+
+class _StoryFormState extends ConsumerState<_StoryForm> {
   final _formKey = GlobalKey<FormState>();
-  final _storyController = TextEditingController();
+  late final _storyController = TextEditingController(
+    text: widget.story?.content,
+  );
   bool _isSubmitting = false;
 
   @override
@@ -41,7 +81,8 @@ class _StoryPageState extends ConsumerState<StoryPage> {
   }
 
   Future<void> _submit() async {
-    if (ref.read(recommendationControllerProvider).isLoading ||
+    if (_isSubmitting ||
+        ref.read(recommendationControllerProvider).isLoading ||
         !_formKey.currentState!.validate()) {
       return;
     }
@@ -51,11 +92,13 @@ class _StoryPageState extends ConsumerState<StoryPage> {
     setState(() => _isSubmitting = true);
 
     try {
-      final story = await ref
-          .read(storyControllerProvider.notifier)
-          .submit(_storyController.text.trim());
-
-      if (!mounted || story == null) return;
+      final content = _storyController.text.trim();
+      if (content != widget.story?.content) {
+        final saved = await ref
+            .read(storyControllerProvider.notifier)
+            .submit(content, storyId: widget.story?.id);
+        if (!mounted || saved == null) return;
+      }
 
       context.go(AppRoutePaths.recommendationProcessing, extra: consentAt);
     } catch (error) {
@@ -104,49 +147,45 @@ class _StoryPageState extends ConsumerState<StoryPage> {
           ),
         ),
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          children: [
-            _buildHeader(),
-            const SizedBox(height: 20),
-            _buildGuideCard(),
-            const SizedBox(height: 20),
-            _buildFieldLabel(),
-            StoryInputField(
-              controller: _storyController,
-              enabled: !_isSubmitting,
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Dengan memilih Analisis Ceritaku, kamu menyetujui penyimpanan dan pemrosesan cerita untuk mencocokkan keahlianmu dengan lowongan.',
-            ),
-            const SizedBox(height: 12),
-            _buildSubmitButton(),
-            const SizedBox(height: 6),
-            Center(
-              child: TextButton(
-                onPressed: _isSubmitting
-                    ? null
-                    : () => context.go(AppRoutePaths.dashboard),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF64748B),
-                ),
-                child: Text(
-                  'Nanti saja',
-                  style: GoogleFonts.sen(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      body: PopScope(canPop: !_isSubmitting, child: _buildForm()),
     );
   }
+
+  Widget _buildForm() => Form(
+    key: _formKey,
+    child: ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      children: [
+        _buildHeader(),
+        const SizedBox(height: 20),
+        _buildGuideCard(),
+        const SizedBox(height: 20),
+        _buildFieldLabel(),
+        StoryInputField(controller: _storyController, enabled: !_isSubmitting),
+        const SizedBox(height: 24),
+        const Text(
+          'Dengan memilih Analisis Ceritaku, kamu menyetujui penyimpanan dan pemrosesan cerita untuk mencocokkan keahlianmu dengan lowongan.',
+        ),
+        const SizedBox(height: 12),
+        _buildSubmitButton(),
+        const SizedBox(height: 6),
+        Center(
+          child: TextButton(
+            onPressed: _isSubmitting
+                ? null
+                : () => context.go(AppRoutePaths.dashboard),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF64748B),
+            ),
+            child: Text(
+              'Nanti saja',
+              style: GoogleFonts.sen(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _buildHeader() {
     return Column(

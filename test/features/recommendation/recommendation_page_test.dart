@@ -153,7 +153,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Belum ada rekomendasi'), findsOneWidget);
-      expect(find.text('Tulis cerita diri'), findsOneWidget);
+      expect(find.text('Buka Cerita Diri'), findsOneWidget);
     });
   });
 }

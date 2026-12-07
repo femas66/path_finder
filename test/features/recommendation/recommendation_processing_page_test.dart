@@ -214,6 +214,6 @@ void main() {
     repository.requests.single.complete(_result);
     await tester.pumpAndSettle();
     await inbox(tester);
-    expect(find.text('Belum ada notifikasi.'), findsOneWidget);
+    expect(find.text('Belum ada analisis pada sesi ini.'), findsOneWidget);
   });
 }

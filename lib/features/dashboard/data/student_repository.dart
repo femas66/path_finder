@@ -50,13 +50,20 @@ class StudentRepository {
   Future<StudentProfile> updateProfile(Map<String, String> changes) =>
       _request(() => _dio.patch(_profilePath, data: changes), _profile);
 
-  static StudentApplication _application(dynamic data) => (
-    jobId: data['job_id'] as String,
-    title: data['job_title'] as String? ?? 'Lowongan',
-    company: data['company'] as String? ?? '',
-    status: data['status'] as String,
-    createdAt: DateTime.parse(data['created_at'] as String),
-  );
+  static StudentApplication _application(dynamic data) {
+    // Go emits flat fields; OpenAPI documents an optional nested job.
+    final job = data['job'] as Map<String, dynamic>?;
+    return (
+      jobId: data['job_id'] as String,
+      title:
+          data['job_title'] as String? ??
+          job?['title'] as String? ??
+          'Lowongan',
+      company: data['company'] as String? ?? job?['company'] as String? ?? '',
+      status: data['status'] as String,
+      createdAt: DateTime.parse(data['created_at'] as String),
+    );
+  }
 
   static StudentProfile _profile(dynamic data) => (
     name: data['name'] as String,

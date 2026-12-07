@@ -50,7 +50,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_forward_rounded));
       await tester.pumpAndSettle();
 
-      expect(find.text('Rekomendasi Karir yang Tepat'), findsOneWidget);
+      expect(find.text('Rekomendasi Lowongan Magang'), findsOneWidget);
       expect(find.text('Mulai'), findsOneWidget);
     });
   });

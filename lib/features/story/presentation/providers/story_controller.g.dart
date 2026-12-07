@@ -54,7 +54,7 @@ final class StoryControllerProvider
   StoryController create() => StoryController();
 }
 
-String _$storyControllerHash() => r'8534455854ef7e83ea9f926ac78616399a3dee4b';
+String _$storyControllerHash() => r'594f9ee33f043999dd019884e9345dc33a2d477f';
 
 /// Menyimpan cerita diri terakhir yang berhasil dikirim ke backend.
 ///

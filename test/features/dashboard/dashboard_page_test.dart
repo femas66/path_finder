@@ -279,8 +279,7 @@ void main() {
   ) async {
     applications.add({
       'job_id': 'job-1',
-      'job_title': 'Lamaran API',
-      'company': 'PT Contoh',
+      'job': {'title': 'Lamaran API', 'company': 'PT Contoh'},
       'status': 'accepted',
       'created_at': '2026-12-07T08:00:00Z',
     });
@@ -299,6 +298,27 @@ void main() {
     await tap(tester, 'Lowongan API 1');
     expect(find.text('Lowongan API Detail'), findsOneWidget);
     expect(requests.last.path, '/api/jobs/job-1');
+    expect(
+      find.text('Kamu sudah diterima magang dan tidak dapat melamar lagi.'),
+      findsOneWidget,
+    );
+    expect(find.text('Lamar Sekarang'), findsNothing);
+  });
+
+  testWidgets('pending on another vacancy blocks apply until status refresh', (
+    tester,
+  ) async {
+    applications.add({
+      'job_id': 'other-job',
+      'status': 'pending',
+      'created_at': '2026-12-07T08:00:00Z',
+    });
+    await open(tester, AppRoutePaths.job('job-1'));
+    expect(find.text('Lamar Sekarang'), findsNothing);
+    applications.single['status'] = 'rejected';
+    await tap(tester, 'Perbarui Status Lamaran');
+    expect(find.text('Lamar Sekarang'), findsOneWidget);
+    expect(requests.where((r) => r.method == 'POST'), isEmpty);
   });
 
   testWidgets('real score follows the job ID from home to catalog and detail', (

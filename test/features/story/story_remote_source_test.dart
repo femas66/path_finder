@@ -38,6 +38,64 @@ void main() {
       },
     };
 
+    test('GET current and PATCH by ID use the story contract', () async {
+      final calls = <RequestOptions>[];
+      final dio = Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              calls.add(options);
+              handler.resolve(
+                Response(requestOptions: options, data: successJsonResponse),
+              );
+            },
+          ),
+        );
+      final source = StoryRemoteSource(dio);
+      expect((await source.currentStory())?.data?.id, 'story_7d1c9a54');
+      await source.submitStory(
+        const CreateStoryRequest(content: 'edit'),
+        storyId: 'story_7d1c9a54',
+      );
+      expect(calls.map((call) => '${call.method} ${call.path}'), [
+        'GET /api/stories/me',
+        'PATCH /api/stories/story_7d1c9a54',
+      ]);
+      expect(calls.last.data, {'content': 'edit'});
+    });
+
+    test('only current story HTTP 404 is treated as absent', () async {
+      var status = 404;
+      final dio = Dio()
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              handler.reject(
+                DioException.badResponse(
+                  statusCode: status,
+                  requestOptions: options,
+                  response: Response(
+                    requestOptions: options,
+                    statusCode: status,
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      final source = StoryRemoteSource(dio);
+      expect(await source.currentStory(), isNull);
+      await expectLater(
+        source.submitStory(
+          const CreateStoryRequest(content: 'edit'),
+          storyId: 'missing',
+        ),
+        throwsA(isA<NotFoundException>()),
+      );
+      status = 503;
+      await expectLater(source.currentStory(), throwsA(isA<ServerException>()));
+    });
+
     test('submitStory returns StoryResponse on 201 Created', () async {
       final dio = Dio();
       dio.interceptors.add(
@@ -169,34 +227,37 @@ void main() {
       );
     });
 
-    test('submitStory throws ValidationException when success is false', () async {
-      final dio = Dio();
-      dio.interceptors.add(
-        InterceptorsWrapper(
-          onRequest: (options, handler) {
-            return handler.resolve(
-              Response(
-                requestOptions: options,
-                statusCode: 200,
-                data: {
-                  'success': false,
-                  'message': 'Cerita gagal dikirim',
-                  'data': null,
-                },
-              ),
-            );
-          },
-        ),
-      );
+    test(
+      'submitStory throws ValidationException when success is false',
+      () async {
+        final dio = Dio();
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'success': false,
+                    'message': 'Cerita gagal dikirim',
+                    'data': null,
+                  },
+                ),
+              );
+            },
+          ),
+        );
 
-      final remoteSource = StoryRemoteSource(dio);
+        final remoteSource = StoryRemoteSource(dio);
 
-      expect(
-        () => remoteSource.submitStory(
-          const CreateStoryRequest(content: 'Cerita yang cukup panjang.'),
-        ),
-        throwsA(isA<ValidationException>()),
-      );
-    });
+        expect(
+          () => remoteSource.submitStory(
+            const CreateStoryRequest(content: 'Cerita yang cukup panjang.'),
+          ),
+          throwsA(isA<ValidationException>()),
+        );
+      },
+    );
   });
 }
