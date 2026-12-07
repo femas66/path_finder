@@ -33,17 +33,15 @@ class JobVacancyCard extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFF0F5FA),
-              Color(0xFFE2EBF8),
-            ],
+            colors: [Color(0xFFF0F5FA), Color(0xFFE2EBF8)],
           ),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Center(
-          child: logo ??
+          child:
+              logo ??
               Text(
                 _getInitial(company),
                 style: GoogleFonts.sen(
@@ -58,8 +56,9 @@ class JobVacancyCard extends StatelessWidget {
   }
 
   String _getInitial(String name) {
-    final cleanName =
-        name.replaceFirst(RegExp(r'^PT\s+', caseSensitive: false), '').trim();
+    final cleanName = name
+        .replaceFirst(RegExp(r'^PT\s+', caseSensitive: false), '')
+        .trim();
     return cleanName.isNotEmpty ? cleanName[0].toUpperCase() : 'IT';
   }
 
@@ -226,19 +225,17 @@ class JobVacancyCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.auto_awesome,
-                    size: 13,
-                    color: Colors.white,
-                  ),
+                  const Icon(Icons.auto_awesome, size: 13, color: Colors.white),
                   const SizedBox(width: 6),
-                  Text(
-                    '$matchScore% Cocok dengan Ceritamu',
-                    style: GoogleFonts.sen(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      letterSpacing: 0.1,
+                  Flexible(
+                    child: Text(
+                      '$matchScore% Cocok dengan Ceritamu',
+                      style: GoogleFonts.sen(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        letterSpacing: 0.1,
+                      ),
                     ),
                   ),
                 ],

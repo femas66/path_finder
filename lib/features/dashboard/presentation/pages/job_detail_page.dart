@@ -138,6 +138,7 @@ class _JobDetailPageState extends ConsumerState<JobDetailPage> {
   Widget build(BuildContext context) {
     final provider = studentJobProvider(widget.jobId);
     final state = ref.watch(provider);
+    final scores = ref.watch(studentMatchScoresProvider);
     return PopScope(
       canPop: !_posting,
       child: Scaffold(
@@ -165,16 +166,29 @@ class _JobDetailPageState extends ConsumerState<JobDetailPage> {
             error: error,
             onRetry: () => ref.invalidate(provider),
           ),
-          data: (job) => _detail(job),
+          data: (job) => _detail(
+            job,
+            job.status == 'aktif' && job.id == widget.jobId
+                ? scores[job.id]
+                : null,
+          ),
         ),
       ),
     );
   }
 
-  Widget _detail(JobVacancy job) => ListView(
+  Widget _detail(JobVacancy job, int? score) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
       _HeaderCard(job: job),
+      if (score != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(
+            '$score% Cocok dengan Ceritamu',
+            style: GoogleFonts.sen(),
+          ),
+        ),
       const SizedBox(height: 16),
       _SectionCard(
         title: 'Deskripsi Posisi',

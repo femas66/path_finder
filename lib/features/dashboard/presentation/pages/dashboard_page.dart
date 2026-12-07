@@ -94,6 +94,7 @@ class _HomeTab extends ConsumerWidget {
     final jobs = ref.watch(jobsProvider);
     final applications = ref.watch(studentApplicationsProvider);
     final recommendation = ref.watch(recommendationControllerProvider);
+    final scores = ref.watch(studentMatchScoresProvider);
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: const DashboardHomeAppBar(),
@@ -189,6 +190,7 @@ class _HomeTab extends ConsumerWidget {
                             padding: const EdgeInsets.only(bottom: 12),
                             child: JobVacancyCard(
                               title: job.title,
+                              matchScore: scores[job.id],
                               company: job.company,
                               location: job.location,
                               type: job.type,

@@ -43,9 +43,9 @@ class RecommendationModel {
           : const RecommendationProfileModel(),
       items: rawItems is List
           ? rawItems
-              .whereType<Map<String, dynamic>>()
-              .map(RecommendationItemModel.fromJson)
-              .toList(growable: false)
+                .whereType<Map<String, dynamic>>()
+                .map(RecommendationItemModel.fromJson)
+                .toList(growable: false)
           : const [],
     );
   }
@@ -159,7 +159,10 @@ class RecommendationItemModel {
 
   factory RecommendationItemModel.fromJson(Map<String, dynamic> json) {
     return RecommendationItemModel(
-      jobId: json['job_id']?.toString() ?? '',
+      jobId: switch (json['job_id']) {
+        final String id => id,
+        _ => '',
+      },
       title: json['title']?.toString() ?? '',
       category: json['category']?.toString() ?? '',
       company: json['company']?.toString() ?? '',
@@ -167,7 +170,10 @@ class RecommendationItemModel {
       workType: json['work_type']?.toString() ?? '',
       source: json['source']?.toString() ?? '',
       sourceUrl: json['source_url']?.toString() ?? '',
-      matchingScore: _asInt(json['matching_score']),
+      matchingScore: switch (json['matching_score']) {
+        final int score when score >= 0 && score <= 100 => score,
+        _ => null,
+      },
       cosineSimilarity: _asDouble(json['cosine_similarity']),
       readinessScore: _asInt(json['readiness_score']),
       matchedSkills: _asStringList(json['matched_skills']),
