@@ -53,6 +53,7 @@ Catatan: Backend Go tidak menggunakan objek bersarang `error.code`. Untuk keperl
 | Modul | Status di Backend Go | Status di Mobile Flutter | Keterangan |
 | :--- | :--- | :--- | :--- |
 | Autentikasi (Auth) | Aktif | Terhubung | Register, Login, Forgot Password, Me. |
+| Profil Mitra | Aktif | Terhubung | GET/PATCH profil; [audit mitra](../company-api-audit.md). |
 | Profil Mahasiswa | Aktif | Terhubung | GET/PATCH profil, dokumen via URL. |
 | Cerita Diri (Story) | Aktif | Terhubung | GET cerita terakhir, POST pertama, PATCH edit. |
 | Katalog Lowongan (Jobs) | Aktif | Terhubung | Pencarian, kategori, pagination, detail. |
@@ -231,10 +232,15 @@ Backend mendukung prefiks `/api/auth/*` serta alias `/api/users/*`.
     {
       "name": "PT Mitra Jaya Abadi",
       "location": "Jakarta Selatan",
+      "address": "Jalan Utama No. 42",
+      "industry": "Teknologi",
+      "description": "Pengembangan perangkat lunak",
+      "phone": "+62 811000000",
+      "website": "https://example.com",
       "profile_picture": "https://example.com/logo.png"
     }
     ```
-    Dukungan alias field: `nama_mitra`, `nama_perusahaan`, `lokasi`, `foto_profile`.
+    Dukungan alias field: `nama_mitra`, `nama_perusahaan`, `alamat`, `bidang_industri`, `deskripsi`, `no_telepon`, `lokasi`, `foto_profile`. PATCH parsial; field kosong atau tidak dikirim tidak menghapus nilai. Email hanya baca.
 - `GET /api/mitra/dashboard` (Auth: Role `mitra`)
   - Mengembalikan data user dashboard mitra.
 

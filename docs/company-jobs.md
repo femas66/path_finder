@@ -8,7 +8,7 @@ Verified locally: 2026-11-24.
 - POST `/api/mitra/jobs`: `title`, `category`, `description`, `location`, `work_type`, `required_skills`, `optional_skills`, `source_url`, `status: aktif`. IDs/company labels come from server response, not profile mock.
 - Creation validates trimmed title (3–150 Unicode code points), description (20–10000), location (1–255), work type (1–50), eight official categories, required skills (1–50), optional skills (0–50), each skill (1–100), optional HTTP(S) URL with host (up to 1000). Contract reference: local backend job model/entity/usecase/repository/controller.
 - Duplicate submission blocked while pending. Only successful server response clears form, returns home, and invalidates jobs/applicants job selector. Failure preserves draft and allows retry; adapter maps errors with `ErrorMapper`.
-- Company profile remains existing unrelated local mock; untouched. Editing profile does not rewrite job company labels. No edit/delete/close workflow added. Unsupported quota/period/facilities fields excluded from form contract.
+- Ringkasan filters active (`aktif`) or closed (`ditutup`) via GET. Close/reopen confirms then PATCHes `/api/mitra/jobs/{id}` with only `status`; both lists and the applicant job selector refresh after success. The summary always counts active jobs. No arbitrary edit/delete workflow. Unsupported quota/period/facilities excluded. Existing job company labels are not rewritten by profile PATCH; job creation/update derives the label on Go. See [mitra audit](company-api-audit.md).
 
 ## Session validation
 

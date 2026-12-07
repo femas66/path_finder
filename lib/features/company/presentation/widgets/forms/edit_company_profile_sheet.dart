@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../../domain/models/company_profile.dart';
+import '../../../../../../core/errors/app_exception.dart';
+import '../../../../auth/domain/entities/auth_user.dart';
 
 class EditCompanyProfileSheet extends StatefulWidget {
-  const EditCompanyProfileSheet({super.key, required this.initialProfile});
+  const EditCompanyProfileSheet({
+    super.key,
+    required this.initialProfile,
+    required this.onSave,
+  });
 
-  final CompanyProfile initialProfile;
+  final AuthUser initialProfile;
+  final Future<void> Function(Map<String, String>) onSave;
 
   @override
   State<EditCompanyProfileSheet> createState() =>
@@ -15,78 +21,123 @@ class EditCompanyProfileSheet extends StatefulWidget {
 
 class _EditCompanyProfileSheetState extends State<EditCompanyProfileSheet> {
   final _formKey = GlobalKey<FormState>();
-
-  late final TextEditingController _nameController;
-  late final TextEditingController _sectorController;
-  late final TextEditingController _cityController;
-  late final TextEditingController _addressController;
-  late final TextEditingController _descriptionController;
-  late final TextEditingController _websiteController;
-  late final TextEditingController _emailController;
-  late final TextEditingController _phoneController;
-
-  bool _hasSubmitted = false;
-
-  static const List<String> _sectorSuggestions = [
-    'Software House & Digital Solution',
-    'Fintech & Digital Banking',
-    'E-Commerce & Retail Tech',
-    'Data & Cloud Services',
-    'EdTech & Digital Learning',
+  static const _fields = [
+    (
+      key: 'name',
+      label: 'Nama Perusahaan',
+      min: 2,
+      max: 150,
+      icon: Icons.business_rounded,
+    ),
+    (
+      key: 'industry',
+      label: 'Bidang Industri',
+      min: 2,
+      max: 150,
+      icon: Icons.category_outlined,
+    ),
+    (
+      key: 'location',
+      label: 'Lokasi',
+      min: 0,
+      max: 255,
+      icon: Icons.location_city_rounded,
+    ),
+    (
+      key: 'address',
+      label: 'Alamat Kantor',
+      min: 5,
+      max: 500,
+      icon: Icons.place_outlined,
+    ),
+    (
+      key: 'description',
+      label: 'Deskripsi Perusahaan',
+      min: 0,
+      max: 2000,
+      icon: Icons.description_outlined,
+    ),
+    (
+      key: 'phone',
+      label: 'Nomor Telepon',
+      min: 6,
+      max: 30,
+      icon: Icons.phone_outlined,
+    ),
+    (
+      key: 'website',
+      label: 'Situs Web',
+      min: 0,
+      max: 255,
+      icon: Icons.language_outlined,
+    ),
+    (
+      key: 'profile_picture',
+      label: 'URL Foto Profil',
+      min: 0,
+      max: 500,
+      icon: Icons.image_outlined,
+    ),
   ];
-
-  static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-  static final RegExp _phoneRegex = RegExp(r'^[+\d\s()-]{8,20}$');
-
-  @override
-  void initState() {
-    super.initState();
-    final p = widget.initialProfile;
-    _nameController = TextEditingController(text: p.companyName);
-    _sectorController = TextEditingController(text: p.industrySector);
-    _cityController = TextEditingController(text: p.city);
-    _addressController = TextEditingController(text: p.officeAddress);
-    _descriptionController = TextEditingController(text: p.description);
-    _websiteController = TextEditingController(text: p.website);
-    _emailController = TextEditingController(text: p.contactEmail);
-    _phoneController = TextEditingController(text: p.contactPhone);
-  }
+  late final _initial = {
+    'name': widget.initialProfile.name,
+    'industry': widget.initialProfile.industry ?? '',
+    'location': widget.initialProfile.location ?? '',
+    'address': widget.initialProfile.address ?? '',
+    'description': widget.initialProfile.description ?? '',
+    'phone': widget.initialProfile.phone ?? '',
+    'website': widget.initialProfile.website ?? '',
+    'profile_picture': widget.initialProfile.profilePicture ?? '',
+  };
+  late final _controllers = _initial.map(
+    (key, value) => MapEntry(key, TextEditingController(text: value)),
+  );
+  bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _sectorController.dispose();
-    _cityController.dispose();
-    _addressController.dispose();
-    _descriptionController.dispose();
-    _websiteController.dispose();
-    _emailController.dispose();
-    _phoneController.dispose();
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
-  void _submit() {
-    setState(() => _hasSubmitted = true);
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-
-    final updated = widget.initialProfile.copyWith(
-      companyName: _nameController.text.trim(),
-      industrySector: _sectorController.text.trim(),
-      city: _cityController.text.trim(),
-      officeAddress: _addressController.text.trim(),
-      description: _descriptionController.text.trim(),
-      website: _websiteController.text.trim(),
-      contactEmail: _emailController.text.trim(),
-      contactPhone: _phoneController.text.trim(),
-    );
-
-    Navigator.of(context).pop(updated);
+  Future<void> _submit() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
+    final changes = <String, String>{};
+    for (final entry in _controllers.entries) {
+      final text = entry.value.text.trim();
+      if (text != _initial[entry.key]!.trim() && text.isNotEmpty) {
+        changes[entry.key] = text;
+      }
+    }
+    if (changes.isEmpty) {
+      Navigator.pop(context);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.onSave(changes);
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.pop(context, true);
+      }
+    } on AppException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
-  InputDecoration _inputDecoration({required String hintText, IconData? icon}) {
+  InputDecoration _inputDecoration({required String label, IconData? icon}) {
     return InputDecoration(
-      hintText: hintText,
-      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFFA0A5BA)),
+      labelText: label,
+      labelStyle: const TextStyle(color: Color(0xFF475569)),
+      errorMaxLines: 4,
       prefixIcon: icon != null
           ? Icon(icon, size: 18, color: const Color(0xFF64748B))
           : null,
@@ -116,324 +167,120 @@ class _EditCompanyProfileSheetState extends State<EditCompanyProfileSheet> {
     );
   }
 
-  Widget _buildLabel(String text, {bool required = true}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6, top: 12),
-      child: RichText(
-        text: TextSpan(
-          text: text,
-          style: GoogleFonts.sen(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: const Color(0xFF334155),
-          ),
-          children: required
-              ? const [
-                  TextSpan(
-                    text: ' *',
-                    style: TextStyle(color: Color(0xFFDC2626)),
-                  ),
-                ]
-              : const [],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
-    final bottomInset = mediaQuery.viewInsets.bottom;
-    final maxHeight = mediaQuery.size.height * 0.9;
-
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
+    final media = MediaQuery.of(context);
+    return PopScope(
+      canPop: !_saving,
+      child: SafeArea(
         child: Padding(
-          padding: EdgeInsets.only(bottom: bottomInset),
-          child: Form(
-            key: _formKey,
-            autovalidateMode: _hasSubmitted
-                ? AutovalidateMode.onUserInteraction
-                : AutovalidateMode.disabled,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE2E8F0),
-                            borderRadius: BorderRadius.circular(2),
+          padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: media.size.height * .9),
+            child: Form(
+              key: _formKey,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Edit Profil Perusahaan',
+                      style: GoogleFonts.sen(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Nilai yang sudah tersimpan tidak bisa dikosongkan. Email akun tidak dapat diubah di sini.',
+                    ),
+                    for (final field in _fields) ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: Key('company_${field.key}_field'),
+                        controller: _controllers[field.key],
+                        enabled: !_saving,
+                        maxLines: field.key == 'description' ? 3 : 1,
+                        keyboardType: switch (field.key) {
+                          'phone' => TextInputType.phone,
+                          'website' || 'profile_picture' => TextInputType.url,
+                          _ => TextInputType.text,
+                        },
+                        decoration: _inputDecoration(
+                          label: field.label,
+                          icon: field.icon,
+                        ),
+                        validator: (value) {
+                          final text = value?.trim() ?? '';
+                          final previous = _initial[field.key]!.trim();
+                          if (text == previous) return null;
+                          if (text.isEmpty) {
+                            return 'Nilai tersimpan tidak bisa dikosongkan';
+                          }
+                          final length = text.runes.length;
+                          if (length < field.min) {
+                            return 'Minimal ${field.min} karakter';
+                          }
+                          if (length > field.max) {
+                            return 'Maksimal ${field.max} karakter';
+                          }
+                          if (field.key == 'website' ||
+                              field.key == 'profile_picture') {
+                            final uri = Uri.tryParse(text);
+                            if (uri == null ||
+                                uri.host.isEmpty ||
+                                !(uri.isScheme('http') ||
+                                    uri.isScheme('https')) ||
+                                RegExp(r'\s').hasMatch(text)) {
+                              return 'Masukkan URL http:// atau https:// yang valid';
+                            }
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                    if (_error case final error?) ...[
+                      const SizedBox(height: 12),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          error,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        'Edit Profil Perusahaan',
-                        style: GoogleFonts.sen(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Perbarui informasi perusahaan yang tampil pada portal mitra dan halaman lowongan.',
-                        style: GoogleFonts.sen(
-                          fontSize: 12,
-                          color: const Color(0xFF64748B),
                         ),
                       ),
                     ],
-                  ),
-                ),
-                const Divider(color: Color(0xFFE2E8F0), height: 1),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                    const SizedBox(height: 16),
+                    OverflowBar(
+                      alignment: MainAxisAlignment.end,
+                      spacing: 10,
+                      overflowSpacing: 8,
                       children: [
-                        _buildLabel('Nama Perusahaan'),
-                        TextFormField(
-                          key: const Key('company_name_field'),
-                          controller: _nameController,
-                          decoration: _inputDecoration(
-                            hintText: 'Contoh: PT Inovasi Teknologi Nusantara',
-                            icon: Icons.business_rounded,
-                          ),
-                          validator: (val) {
-                            final text = val?.trim() ?? '';
-                            if (text.isEmpty) {
-                              return 'Nama perusahaan wajib diisi';
-                            }
-                            if (text.length < 3) {
-                              return 'Nama minimal 3 karakter';
-                            }
-                            return null;
-                          },
+                        OutlinedButton(
+                          key: const Key('cancel_edit_profile_button'),
+                          onPressed: _saving
+                              ? null
+                              : () => Navigator.pop(context),
+                          child: const Text('Batal'),
                         ),
-
-                        _buildLabel('Bidang / Sektor Industri'),
-                        TextFormField(
-                          key: const Key('company_sector_field'),
-                          controller: _sectorController,
-                          decoration: _inputDecoration(
-                            hintText:
-                                'Contoh: Software House & Digital Solution',
-                            icon: Icons.category_outlined,
+                        FilledButton(
+                          key: const Key('save_company_profile_button'),
+                          onPressed: _saving ? null : _submit,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF2373F4),
                           ),
-                          validator: (val) {
-                            final text = val?.trim() ?? '';
-                            if (text.isEmpty) {
-                              return 'Bidang industri wajib diisi';
-                            }
-                            if (text.length < 3) {
-                              return 'Bidang minimal 3 karakter';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: _sectorSuggestions.map((item) {
-                            return ActionChip(
-                              label: Text(
-                                item,
-                                style: GoogleFonts.sen(fontSize: 11),
-                              ),
-                              backgroundColor: const Color(0xFFF8FAFC),
-                              side: const BorderSide(color: Color(0xFFE2E8F0)),
-                              onPressed: () {
-                                setState(() => _sectorController.text = item);
-                              },
-                            );
-                          }).toList(),
-                        ),
-
-                        _buildLabel('Kota'),
-                        TextFormField(
-                          key: const Key('company_city_field'),
-                          controller: _cityController,
-                          decoration: _inputDecoration(
-                            hintText: 'Contoh: Bandung',
-                            icon: Icons.location_city_rounded,
+                          child: Text(
+                            _saving ? 'Menyimpan…' : 'Simpan Perubahan',
                           ),
-                          validator: (val) {
-                            if ((val?.trim() ?? '').isEmpty) {
-                              return 'Kota wajib diisi';
-                            }
-                            return null;
-                          },
-                        ),
-
-                        _buildLabel('Alamat Kantor'),
-                        TextFormField(
-                          key: const Key('company_address_field'),
-                          controller: _addressController,
-                          maxLines: 2,
-                          decoration: _inputDecoration(
-                            hintText: 'Alamat lengkap kantor perusahaan',
-                            icon: Icons.place_outlined,
-                          ),
-                          validator: (val) {
-                            final text = val?.trim() ?? '';
-                            if (text.isEmpty) {
-                              return 'Alamat kantor wajib diisi';
-                            }
-                            if (text.length < 10) {
-                              return 'Alamat minimal 10 karakter';
-                            }
-                            return null;
-                          },
-                        ),
-
-                        _buildLabel('Deskripsi Perusahaan'),
-                        TextFormField(
-                          key: const Key('company_description_field'),
-                          controller: _descriptionController,
-                          maxLines: 3,
-                          decoration: _inputDecoration(
-                            hintText: 'Jelaskan fokus bisnis dan budaya kerja perusahaan',
-                          ),
-                          validator: (val) {
-                            final text = val?.trim() ?? '';
-                            if (text.isEmpty) {
-                              return 'Deskripsi perusahaan wajib diisi';
-                            }
-                            if (text.length < 15) {
-                              return 'Deskripsi minimal 15 karakter';
-                            }
-                            return null;
-                          },
-                        ),
-
-                        _buildLabel('Email Rekrutmen'),
-                        TextFormField(
-                          key: const Key('company_email_field'),
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: _inputDecoration(
-                            hintText: 'rekrutmen@perusahaan.co.id',
-                            icon: Icons.email_outlined,
-                          ),
-                          validator: (val) {
-                            final text = val?.trim() ?? '';
-                            if (text.isEmpty) {
-                              return 'Email rekrutmen wajib diisi';
-                            }
-                            if (!_emailRegex.hasMatch(text)) {
-                              return 'Format email tidak valid';
-                            }
-                            return null;
-                          },
-                        ),
-
-                        _buildLabel('Nomor Telepon'),
-                        TextFormField(
-                          key: const Key('company_phone_field'),
-                          controller: _phoneController,
-                          keyboardType: TextInputType.phone,
-                          decoration: _inputDecoration(
-                            hintText: '+62 22 4201234',
-                            icon: Icons.phone_outlined,
-                          ),
-                          validator: (val) {
-                            final text = val?.trim() ?? '';
-                            if (text.isEmpty) {
-                              return 'Nomor telepon wajib diisi';
-                            }
-                            if (!_phoneRegex.hasMatch(text)) {
-                              return 'Nomor telepon minimal 8 digit';
-                            }
-                            return null;
-                          },
-                        ),
-
-                        _buildLabel('Situs Web', required: false),
-                        TextFormField(
-                          key: const Key('company_website_field'),
-                          controller: _websiteController,
-                          keyboardType: TextInputType.url,
-                          decoration: _inputDecoration(
-                            hintText: 'https://perusahaan.co.id',
-                            icon: Icons.language_rounded,
-                          ),
-                          validator: (val) {
-                            final text = val?.trim() ?? '';
-                            if (text.isEmpty) return null;
-                            final uri = Uri.tryParse(text);
-                            if (uri == null ||
-                                !(uri.isScheme('http') ||
-                                    uri.isScheme('https')) ||
-                                uri.host.isEmpty) {
-                              return 'URL harus diawali http:// atau https://';
-                            }
-                            return null;
-                          },
                         ),
                       ],
                     ),
-                  ),
+                  ],
                 ),
-                const Divider(color: Color(0xFFE2E8F0), height: 1),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          key: const Key('cancel_edit_profile_button'),
-                          onPressed: () => Navigator.of(context).pop(),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: Text(
-                            'Batal',
-                            style: GoogleFonts.sen(
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF475569),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton(
-                          key: const Key('save_company_profile_button'),
-                          onPressed: _submit,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF2373F4),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: Text(
-                            'Simpan Perubahan',
-                            style: GoogleFonts.sen(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

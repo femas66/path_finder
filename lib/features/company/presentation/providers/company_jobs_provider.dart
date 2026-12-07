@@ -25,12 +25,12 @@ class CompanyJobs extends _$CompanyJobs {
   int _generation = 0;
 
   @override
-  Future<CompanyJobsState> build() async {
+  Future<CompanyJobsState> build(bool closed) async {
     _generation++;
     ref.onDispose(() => _generation++);
     await requireMitra(ref);
     return CompanyJobsState(
-      await ref.watch(companyJobsRepositoryProvider).list(),
+      await ref.watch(companyJobsRepositoryProvider).list(closed: closed),
     );
   }
 
@@ -44,7 +44,7 @@ class CompanyJobs extends _$CompanyJobs {
     try {
       final next = await ref
           .read(companyJobsRepositoryProvider)
-          .list(page: current.result.page + 1);
+          .list(page: current.result.page + 1, closed: closed);
       if (!ref.mounted || generation != _generation) return;
       final merged = {
         for (final job in current.result.items) job.id: job,

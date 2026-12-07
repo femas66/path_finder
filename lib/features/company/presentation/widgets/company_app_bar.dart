@@ -69,7 +69,8 @@ class CompanyAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ],
       ),
-      actions: actions ??
+      actions:
+          actions ??
           [
             IconButton(
               icon: const Icon(
@@ -77,24 +78,14 @@ class CompanyAppBar extends StatelessWidget implements PreferredSizeWidget {
                 color: Color(0xFF64748B),
                 size: 22,
               ),
-              onPressed: onNotificationTap ??
-                  () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Tidak ada notifikasi baru'),
-                        duration: Duration(seconds: 1),
-                      ),
-                    );
-                  },
+              tooltip: 'Notifikasi',
+              onPressed: onNotificationTap,
             ),
             const SizedBox(width: 8),
           ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
-        child: Container(
-          color: const Color(0xFFE2E8F0),
-          height: 1,
-        ),
+        child: Container(color: const Color(0xFFE2E8F0), height: 1),
       ),
     );
   }

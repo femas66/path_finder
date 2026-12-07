@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
-import 'package:path_finder/features/company/data/company_mock_data.dart';
+
 import 'package:path_finder/features/auth/domain/entities/auth_session.dart';
 import 'package:path_finder/features/auth/domain/entities/auth_user.dart';
 import 'package:path_finder/features/auth/presentation/providers/auth_controller.dart';
@@ -10,6 +10,8 @@ import 'package:path_finder/features/company/data/applicants_repository.dart';
 import 'package:path_finder/features/company/presentation/providers/applicants_provider.dart';
 import 'package:path_finder/features/company/presentation/widgets/tabs/candidates_tab.dart';
 import 'package:path_finder/features/company/presentation/widgets/cards/candidate_card.dart';
+
+import 'candidate_fixture.dart';
 
 class MitraAuth extends AuthController {
   @override
@@ -49,13 +51,7 @@ class FakeRepository extends ApplicantsRepository {
     calls.add(jobId);
     if (fail) throw StateError('offline');
     return ApplicantsPage(
-      populated
-          ? [
-              CompanyMockData.getInitialCandidates().first.copyWith(
-                status: 'pending',
-              ),
-            ]
-          : [],
+      populated ? [candidateFixture.copyWith(status: 'pending')] : [],
       page,
       page == 1,
     );
@@ -89,7 +85,7 @@ void main() {
   testWidgets('invalid CV URL shows error without launching viewer', (
     tester,
   ) async {
-    final candidate = CompanyMockData.getInitialCandidates().first.copyWith(
+    final candidate = candidateFixture.copyWith(
       status: 'pending',
       cvUrl: 'javascript:alert(1)',
     );
@@ -249,9 +245,7 @@ void main() {
   });
 
   testWidgets('terminal decisions locked, missing CV disabled', (tester) async {
-    final candidate = CompanyMockData.getInitialCandidates().first.copyWith(
-      status: 'accepted',
-    );
+    final candidate = candidateFixture.copyWith(status: 'accepted');
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

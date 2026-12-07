@@ -20,6 +20,9 @@ Dio createDioClient({Future<String?> Function()? getToken}) {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          if (options.headers.containsKey('Authorization')) {
+            return handler.next(options);
+          }
           try {
             final token = await getToken();
             if (token != null && token.isNotEmpty) {

@@ -54,7 +54,8 @@ void main() {
     expect(find.text('Flutter Intern job-2'), findsNothing);
     expect(find.textContaining('Kuota'), findsNothing);
     final more = find.text('Muat lebih banyak');
-    await tester.ensureVisible(more);
+    await Scrollable.ensureVisible(tester.element(more), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(more);
     await tester.pumpAndSettle();
     expect(find.text('Flutter Intern job-2'), findsOneWidget);
@@ -87,13 +88,21 @@ void main() {
         .onRefresh();
     await tester.pumpAndSettle();
     repo.fail = true;
-    await tester.ensureVisible(find.text('Muat lebih banyak'));
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Muat lebih banyak')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Muat lebih banyak'));
     await tester.pumpAndSettle();
     expect(find.text('Flutter Intern job-1'), findsOneWidget);
     expect(find.text('Coba muat lagi'), findsOneWidget);
     repo.fail = false;
-    await tester.ensureVisible(find.text('Coba muat lagi'));
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Coba muat lagi')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Coba muat lagi'));
     await tester.pumpAndSettle();
     expect(find.text('Flutter Intern job-2'), findsOneWidget);
@@ -125,6 +134,38 @@ void main() {
     expect(candidates, 1);
     expect(repo.creates, isEmpty);
   });
+
+  testWidgets(
+    'close and reopen require confirmation and refresh active count',
+    (tester) async {
+      final repo = FakeJobsRepository();
+      await mount(tester, repo);
+      await tester.pumpAndSettle();
+      Future<void> tapLabel(String label) async {
+        final target = find.text(label);
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tapLabel('Tutup Lowongan');
+      await tapLabel('Batal');
+      expect(repo.statusChanges, isEmpty);
+      await tapLabel('Tutup Lowongan');
+      await tester.tap(find.widgetWithText(FilledButton, 'Tutup Lowongan'));
+      await tester.pumpAndSettle();
+      expect(repo.statusChanges, [('job-1', true, 'test')]);
+      expect(find.text('1 lowongan aktif'), findsOneWidget);
+      await tapLabel('Ditutup');
+      expect(find.text('Flutter Intern job-1'), findsOneWidget);
+      await tapLabel('Buka Kembali');
+      await tester.tap(find.widgetWithText(FilledButton, 'Buka Kembali'));
+      await tester.pumpAndSettle();
+      expect(repo.statusChanges.last, ('job-1', false, 'test'));
+      expect(find.text('2 lowongan aktif'), findsOneWidget);
+      expect(find.text('Belum ada lowongan ditutup.'), findsOneWidget);
+    },
+  );
 
   testWidgets('jobs reject missing session', (tester) async {
     final repo = FakeJobsRepository();

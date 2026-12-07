@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:path_finder/features/auth/presentation/providers/authenticated_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_finder/features/auth/presentation/providers/auth_controller.dart';
 import 'package:path_finder/features/company/presentation/providers/applicants_provider.dart';
 
 import 'candidates_tab_test.dart' show MitraAuth, FakeRepository;
 import 'company_jobs_test_support.dart';
+import 'company_profile_test_support.dart';
 
 import 'package:path_finder/features/company/presentation/providers/company_jobs_provider.dart';
 
@@ -19,6 +21,7 @@ void main() {
         ProviderScope(
           overrides: [
             authControllerProvider.overrideWith(MitraAuth.new),
+            dioClientProvider.overrideWithValue(profileDio()),
             applicantsRepositoryProvider.overrideWithValue(FakeRepository()),
             companyJobsRepositoryProvider.overrideWithValue(
               FakeJobsRepository(),
@@ -92,6 +95,7 @@ void main() {
           ProviderScope(
             overrides: [
               authControllerProvider.overrideWith(MitraAuth.new),
+              dioClientProvider.overrideWithValue(profileDio()),
               applicantsRepositoryProvider.overrideWithValue(FakeRepository()),
               companyJobsRepositoryProvider.overrideWithValue(
                 FakeJobsRepository(),
@@ -112,55 +116,15 @@ void main() {
         final title = find.text('Notifikasi');
         expect(title, findsOneWidget);
         expect(
-          tester
-              .widget<Scaffold>(
-                find.ancestor(of: title, matching: find.byType(Scaffold)),
-              )
-              .body,
-          isNull,
+          find.textContaining('Notifikasi mitra belum tersedia'),
+          findsOneWidget,
         );
         await tester.pageBack();
         await tester.pumpAndSettle();
 
         expect(find.byType(CompanyDashboardPage), findsOneWidget);
-        expect(find.text('PT Inovasi Teknologi Nusantara'), findsOneWidget);
+        expect(find.text('PT Profil Server'), findsOneWidget);
       },
     );
-
-    testWidgets('editing company profile updates CompanyAppBar name', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            authControllerProvider.overrideWith(MitraAuth.new),
-            applicantsRepositoryProvider.overrideWithValue(FakeRepository()),
-            companyJobsRepositoryProvider.overrideWithValue(
-              FakeJobsRepository(),
-            ),
-          ],
-          child: MaterialApp(home: CompanyDashboardPage(initialIndex: 3)),
-        ),
-      );
-
-      await tester.tap(find.byKey(const Key('edit_company_profile_button')));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.byKey(const Key('company_name_field')),
-        'PT Sinar Karya Digital',
-      );
-      final saveBtn = find.byKey(const Key('save_company_profile_button'));
-      await tester.ensureVisible(saveBtn);
-      await tester.pumpAndSettle();
-      await tester.tap(saveBtn);
-      await tester.pumpAndSettle();
-
-      expect(find.text('PT Sinar Karya Digital'), findsWidgets);
-      expect(
-        find.text('Profil perusahaan berhasil diperbarui'),
-        findsOneWidget,
-      );
-    });
   });
 }

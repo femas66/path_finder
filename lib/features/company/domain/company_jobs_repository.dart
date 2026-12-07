@@ -1,7 +1,16 @@
 import 'models/company_job.dart';
 
 abstract interface class CompanyJobsRepository {
-  Future<CompanyJobsPage> list({int page = 1, int size = 10});
+  Future<CompanyJobsPage> list({
+    int page = 1,
+    int size = 10,
+    bool closed = false,
+  });
+  Future<void> setClosed(
+    String id, {
+    required bool closed,
+    required String token,
+  });
   Future<CompanyJob> create(CreateCompanyJob input);
 }
 

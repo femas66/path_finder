@@ -58,33 +58,78 @@ String _$companyJobsRepositoryHash() =>
     r'3f3e141750bf9e0e89375e2b121f185bb06b8ab9';
 
 @ProviderFor(CompanyJobs)
-final companyJobsProvider = CompanyJobsProvider._();
+final companyJobsProvider = CompanyJobsFamily._();
 
 final class CompanyJobsProvider
     extends $AsyncNotifierProvider<CompanyJobs, CompanyJobsState> {
-  CompanyJobsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'companyJobsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  CompanyJobsProvider._({
+    required CompanyJobsFamily super.from,
+    required bool super.argument,
+  }) : super(
+         retry: null,
+         name: r'companyJobsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$companyJobsHash();
 
+  @override
+  String toString() {
+    return r'companyJobsProvider'
+        ''
+        '($argument)';
+  }
+
   @$internal
   @override
   CompanyJobs create() => CompanyJobs();
+
+  @override
+  bool operator ==(Object other) {
+    return other is CompanyJobsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
 }
 
-String _$companyJobsHash() => r'301ae6bdb23563c7335e7d2a312d48e435156346';
+String _$companyJobsHash() => r'd226639b9bf8dbded84fd09dba8f204cd86f864e';
+
+final class CompanyJobsFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          CompanyJobs,
+          AsyncValue<CompanyJobsState>,
+          CompanyJobsState,
+          FutureOr<CompanyJobsState>,
+          bool
+        > {
+  CompanyJobsFamily._()
+    : super(
+        retry: null,
+        name: r'companyJobsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  CompanyJobsProvider call(bool closed) =>
+      CompanyJobsProvider._(argument: closed, from: this);
+
+  @override
+  String toString() => r'companyJobsProvider';
+}
 
 abstract class _$CompanyJobs extends $AsyncNotifier<CompanyJobsState> {
-  FutureOr<CompanyJobsState> build();
+  late final _$args = ref.$arg as bool;
+  bool get closed => _$args;
+
+  FutureOr<CompanyJobsState> build(bool closed);
   @$mustCallSuper
   @override
   void runBuild() {
@@ -98,7 +143,7 @@ abstract class _$CompanyJobs extends $AsyncNotifier<CompanyJobsState> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    element.handleCreate(ref, () => build(_$args));
   }
 }
 
