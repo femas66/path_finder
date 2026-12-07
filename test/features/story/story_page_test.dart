@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,22 +81,6 @@ Future<void> _pumpStoryPage(
 
 String _validStory() => 'a' * (StoryInputField.minStoryLength + 10);
 
-void _mockClipboard(FutureOr<Object?> Function() read) {
-  final messenger =
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-    if (call.method == 'Clipboard.getData') {
-      expect(call.arguments, Clipboard.kTextPlain);
-      return await read();
-    }
-    if (call.method == 'Clipboard.hasStrings') return {'value': true};
-    return null;
-  });
-  addTearDown(() {
-    messenger.setMockMethodCallHandler(SystemChannels.platform, null);
-  });
-}
-
 void main() {
   group('StoryPage Widget Tests', () {
     testWidgets('renders single page form with textarea and submit button', (
@@ -117,6 +99,42 @@ void main() {
       expect(find.text('Analisis Ceritaku'), findsOneWidget);
       expect(find.text('Nanti saja'), findsOneWidget);
     });
+
+    testWidgets('native keyboard paste replaces the selected story text', (
+      tester,
+    ) async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.getData') return {'text': 'OK'};
+        if (call.method == 'Clipboard.hasStrings') return {'value': true};
+        return null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+      await _pumpStoryPage(tester, _FakeStoryRepository());
+      expect(find.text('Tempel teks'), findsNothing);
+
+      await tester.enterText(find.byType(TextFormField), 'ABC DEF GHI');
+      final editable = tester.widget<EditableText>(find.byType(EditableText));
+      editable.controller.selection = const TextSelection(
+        baseOffset: 7,
+        extentOffset: 4,
+      );
+      await tester.pump();
+      await tester.sendKeyDownEvent(
+        LogicalKeyboardKey.controlLeft,
+        platform: 'linux',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyV, platform: 'linux');
+      await tester.sendKeyUpEvent(
+        LogicalKeyboardKey.controlLeft,
+        platform: 'linux',
+      );
+      await tester.pumpAndSettle();
+      expect(editable.controller.text, 'ABC OK GHI');
+    }, variant: const TargetPlatformVariant({TargetPlatform.linux}));
 
     testWidgets('shows validation error when submitted empty', (tester) async {
       final repository = _FakeStoryRepository();
@@ -142,158 +160,6 @@ void main() {
       expect(find.textContaining('minimal 50 karakter'), findsWidgets);
       expect(repository.submitCount, equals(0));
     });
-
-    testWidgets('explicit paste is accessible and submits the limited story', (
-      tester,
-    ) async {
-      var reads = 0;
-      _mockClipboard(() {
-        reads++;
-        return {'text': 'a' * (StoryInputField.maxStoryLength + 1)};
-      });
-      final repository = _FakeStoryRepository();
-      await _pumpStoryPage(tester, repository);
-      expect(reads, 0);
-
-      final paste = find.widgetWithText(TextButton, 'Tempel teks');
-      expect(
-        tester.getSemantics(paste),
-        matchesSemantics(
-          label: 'Tempel teks',
-          isButton: true,
-          hasEnabledState: true,
-          isEnabled: true,
-          isFocusable: true,
-          hasTapAction: true,
-          hasFocusAction: true,
-        ),
-      );
-      expect(tester.getSize(paste).height, greaterThanOrEqualTo(48));
-      await tester.tap(paste);
-      await tester.pumpAndSettle();
-      expect(reads, 1);
-      expect(find.text('2000/2000'), findsOneWidget);
-
-      await tester.tap(find.text('Analisis Ceritaku'));
-      await tester.pumpAndSettle();
-      expect(repository.lastContent, 'a' * StoryInputField.maxStoryLength);
-      expect(find.text('Processing Screen'), findsOneWidget);
-    });
-
-    testWidgets(
-      'explicit paste replaces selection; keyboard paste still works',
-      (tester) async {
-        final controller = TextEditingController(text: 'ABC DEF GHI');
-        addTearDown(controller.dispose);
-        final changes = <String>[];
-        _mockClipboard(() => {'text': 'OK'});
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: StoryInputField(
-                controller: controller,
-                onChanged: changes.add,
-              ),
-            ),
-          ),
-        );
-        await tester.tap(find.byType(TextFormField));
-        await tester.pump();
-        controller.selection = const TextSelection(
-          baseOffset: 7,
-          extentOffset: 4,
-        );
-        await tester.pump();
-        await tester.tap(find.text('Tempel teks'));
-        await tester.pumpAndSettle();
-        expect(controller.text, 'ABC OK GHI');
-        expect(controller.selection, const TextSelection.collapsed(offset: 6));
-        expect(changes, ['ABC OK GHI']);
-
-        final editable = tester.widget<EditableText>(find.byType(EditableText));
-        editable.focusNode.requestFocus();
-        await tester.pump();
-        await tester.sendKeyDownEvent(
-          LogicalKeyboardKey.controlLeft,
-          platform: 'linux',
-        );
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyV, platform: 'linux');
-        await tester.sendKeyUpEvent(
-          LogicalKeyboardKey.controlLeft,
-          platform: 'linux',
-        );
-        await tester.pumpAndSettle();
-        expect(controller.text, 'ABC OKOK GHI');
-        expect(changes, ['ABC OK GHI', 'ABC OKOK GHI']);
-      },
-      variant: const TargetPlatformVariant({TargetPlatform.linux}),
-    );
-
-    testWidgets('empty or denied clipboard leaves the draft unchanged', (
-      tester,
-    ) async {
-      final controller = TextEditingController(text: 'Draft');
-      addTearDown(controller.dispose);
-      var reads = 0;
-      _mockClipboard(
-        () => switch (reads++) {
-          0 => null,
-          1 => {'text': ''},
-          _ => throw PlatformException(code: 'denied'),
-        },
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(body: StoryInputField(controller: controller)),
-        ),
-      );
-      for (var i = 0; i < 3; i++) {
-        await tester.tap(find.text('Tempel teks'));
-        await tester.pumpAndSettle();
-        expect(controller.text, 'Draft');
-        expect(
-          find.textContaining('Tidak ada teks yang bisa ditempel'),
-          findsOneWidget,
-        );
-        await tester.pump(const Duration(seconds: 5));
-        await tester.pumpAndSettle();
-      }
-      expect(reads, 3);
-    }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
-
-    testWidgets(
-      'disabled paste does not read or apply pending clipboard data',
-      (tester) async {
-        final controller = TextEditingController(text: 'Draft');
-        addTearDown(controller.dispose);
-        final pending = Completer<Object?>();
-        var reads = 0;
-        _mockClipboard(() {
-          reads++;
-          return pending.future;
-        });
-        Widget app({required bool enabled}) => MaterialApp(
-          home: Scaffold(
-            body: StoryInputField(controller: controller, enabled: enabled),
-          ),
-        );
-        final button = find.widgetWithText(TextButton, 'Tempel teks');
-        await tester.pumpWidget(app(enabled: false));
-        expect(tester.widget<TextButton>(button).onPressed, isNull);
-        await tester.tap(button);
-        expect(reads, 0);
-
-        await tester.pumpWidget(app(enabled: true));
-        await tester.tap(button);
-        await tester.pump();
-        expect(reads, 1);
-        expect(tester.widget<TextButton>(button).onPressed, isNull);
-        await tester.pumpWidget(app(enabled: false));
-        pending.complete({'text': 'ignored'});
-        await tester.pumpAndSettle();
-        expect(controller.text, 'Draft');
-      },
-    );
 
     testWidgets('submits story and navigates to ML processing page', (
       tester,

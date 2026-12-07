@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Textarea cerita diri dengan penghitung karakter dan validasi panjang.
-class StoryInputField extends StatefulWidget {
+class StoryInputField extends StatelessWidget {
   const StoryInputField({
     super.key,
     required this.controller,
@@ -43,77 +43,7 @@ class StoryInputField extends StatefulWidget {
   }
 
   @override
-  State<StoryInputField> createState() => _StoryInputFieldState();
-}
-
-class _StoryInputFieldState extends State<StoryInputField> {
-  bool _isPasting = false;
-
-  LengthLimitingTextInputFormatter get _lengthFormatter =>
-      LengthLimitingTextInputFormatter(widget.maxLength);
-
-  Future<void> _paste() async {
-    if (!widget.enabled || _isPasting) return;
-    final controller = widget.controller;
-    final before = controller.value;
-    setState(() => _isPasting = true);
-
-    String? text;
-    try {
-      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
-    } on PlatformException {
-      // Paste permission may be denied instead of returning empty data.
-    } on MissingPluginException {
-      // Clipboard is unavailable on this platform.
-    } finally {
-      if (mounted) setState(() => _isPasting = false);
-    }
-
-    // An OS paste prompt can outlast the field or a newer edit.
-    if (!mounted ||
-        !widget.enabled ||
-        widget.controller != controller ||
-        controller.value != before) {
-      return;
-    }
-    if (text == null || text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Tidak ada teks yang bisa ditempel. Salin teks dan coba lagi.',
-            style: GoogleFonts.sen(),
-          ),
-        ),
-      );
-      return;
-    }
-
-    final selection =
-        before.selection.isValid && before.selection.end <= before.text.length
-        ? before.selection
-        : TextSelection.collapsed(offset: before.text.length);
-    final after = _lengthFormatter.formatEditUpdate(
-      before,
-      TextEditingValue(
-        text: before.text.replaceRange(selection.start, selection.end, text),
-        selection: TextSelection.collapsed(
-          offset: selection.start + text.length,
-        ),
-      ),
-    );
-    controller.value = after;
-    if (after.text != before.text) widget.onChanged?.call(after.text);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final StoryInputField(
-      :controller,
-      :enabled,
-      :minLength,
-      :maxLength,
-      :onChanged,
-    ) = widget;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -125,9 +55,11 @@ class _StoryInputFieldState extends State<StoryInputField> {
           maxLength: maxLength,
           keyboardType: TextInputType.multiline,
           textCapitalization: TextCapitalization.sentences,
-          inputFormatters: [_lengthFormatter],
+          inputFormatters: [
+            LengthLimitingTextInputFormatter(maxLength),
+          ],
           onChanged: onChanged,
-          validator: (value) => StoryInputField.validate(
+          validator: (value) => validate(
             value,
             minLength: minLength,
             maxLength: maxLength,
@@ -191,7 +123,7 @@ class _StoryInputFieldState extends State<StoryInputField> {
                   child: Text(
                     isTooShort
                         ? 'Minimal $minLength karakter · kurang '
-                              '${minLength - length} lagi'
+                            '${minLength - length} lagi'
                         : 'Ceritamu sudah cukup panjang untuk dianalisis',
                     style: GoogleFonts.sen(
                       fontSize: 11.5,
@@ -211,17 +143,6 @@ class _StoryInputFieldState extends State<StoryInputField> {
               ],
             );
           },
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            onPressed: enabled && !_isPasting ? _paste : null,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              textStyle: GoogleFonts.sen(fontWeight: FontWeight.w600),
-            ),
-            child: const Text('Tempel teks'),
-          ),
         ),
       ],
     );
