@@ -9,6 +9,47 @@ import 'package:path_finder/features/dashboard/presentation/pages/dashboard_page
 import 'package:path_finder/features/dashboard/presentation/pages/job_detail_page.dart';
 import 'package:path_finder/features/dashboard/presentation/pages/student_profile_page.dart';
 
+import 'package:path_finder/features/auth/domain/entities/auth_session.dart';
+import 'package:path_finder/features/auth/domain/entities/auth_user.dart';
+import 'package:path_finder/features/auth/presentation/providers/auth_controller.dart';
+import 'package:path_finder/features/recommendation/data/models/recommendation_model.dart';
+import 'package:path_finder/features/recommendation/domain/entities/recommendation.dart';
+import 'package:path_finder/features/recommendation/presentation/providers/recommendation_controller.dart';
+
+class _Auth extends AuthController {
+  @override
+  AuthSession build() => const AuthSession(
+    token: 'fake',
+    user: AuthUser(id: 'student-1', name: '', email: '', role: 'mahasiswa'),
+  );
+}
+
+class _Analysis extends RecommendationController {
+  _Analysis(this.result);
+  final Recommendation? result;
+
+  @override
+  Recommendation? build() => result;
+}
+
+Recommendation analysis(
+  String studentId,
+  Object? score, {
+  String jobId = 'job-1',
+}) => RecommendationModel.fromJson({
+  'student_id': studentId,
+  'items': [
+    {
+      'job_id': jobId,
+      'title': 'Lowongan API 1',
+      'matching_score': score,
+      'readiness_score': 98,
+      'cosine_similarity': 0.72,
+      'score_status': 'ok',
+    },
+  ],
+}).toEntity();
+
 void main() {
   late List<RequestOptions> requests;
   late Dio dio;
@@ -16,6 +57,8 @@ void main() {
   late List<Map<String, dynamic>> applications;
   late bool rejectApply;
   late String jobStatus;
+  late String detailJobId;
+  Recommendation? recommendation;
 
   setUp(() {
     requests = [];
@@ -23,6 +66,8 @@ void main() {
     applications = [];
     rejectApply = false;
     jobStatus = 'aktif';
+    detailJobId = 'job-1';
+    recommendation = null;
     dio = Dio();
     dio.interceptors.add(
       InterceptorsWrapper(
@@ -54,7 +99,7 @@ void main() {
             case '/api/jobs':
               data = [job];
             case '/api/jobs/job-1':
-              data = job;
+              data = {...job, 'id': detailJobId};
             case '/api/mahasiswa/applications':
               data = applications;
             case '/api/mahasiswa/profile':
@@ -129,7 +174,13 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [dioClientProvider.overrideWithValue(dio)],
+        overrides: [
+          dioClientProvider.overrideWithValue(dio),
+          authControllerProvider.overrideWith(_Auth.new),
+          recommendationControllerProvider.overrideWith(
+            () => _Analysis(recommendation),
+          ),
+        ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
@@ -168,6 +219,62 @@ void main() {
     await tap(tester, 'Lowongan API 1');
     expect(find.text('Lowongan API Detail'), findsOneWidget);
     expect(requests.last.path, '/api/jobs/job-1');
+  });
+
+  testWidgets('real score follows the job ID from home to catalog and detail', (
+    tester,
+  ) async {
+    recommendation = analysis('student-1', 1);
+    await open(tester);
+    expect(find.text('1% Cocok dengan Ceritamu'), findsOneWidget);
+    await tap(tester, 'Lowongan');
+    expect(find.text('1% Cocok dengan Ceritamu'), findsOneWidget);
+    await tap(tester, 'Filter AI');
+    expect(find.text('Lowongan API Detail'), findsOneWidget);
+    expect(find.text('1% Cocok dengan Ceritamu'), findsOneWidget);
+    await tap(tester, 'Lowongan API Detail');
+    expect(find.text('1% Cocok dengan Ceritamu'), findsOneWidget);
+    expect(requests.every((request) => request.method == 'GET'), isTrue);
+  });
+
+  for (final (label, result) in [
+    ('no score', analysis('student-1', null)),
+    ('fractional score', analysis('student-1', 0.72)),
+    ('out-of-range score', analysis('student-1', 101)),
+    ('other student', analysis('student-2', 99)),
+  ]) {
+    testWidgets('AI filter excludes $label', (tester) async {
+      recommendation = result;
+      await open(tester);
+      await tap(tester, 'Lowongan');
+      expect(find.textContaining('Cocok dengan Ceritamu'), findsNothing);
+      await tap(tester, 'Filter AI');
+      expect(find.text('Lihat Analisis'), findsOneWidget);
+      expect(
+        requests.any((request) => request.path == '/api/jobs/job-1'),
+        isFalse,
+      );
+    });
+  }
+
+  testWidgets('AI filter refuses mismatched detail', (tester) async {
+    recommendation = analysis('student-1', 100);
+    detailJobId = 'different-job';
+    await open(tester);
+    await tap(tester, 'Lowongan');
+    await tap(tester, 'Filter AI');
+    expect(find.text('Coba Lagi'), findsOneWidget);
+    expect(find.textContaining('Cocok dengan Ceritamu'), findsNothing);
+  });
+
+  testWidgets('same title is not a score match, zero remains a valid score', (
+    tester,
+  ) async {
+    recommendation = analysis('student-1', 0, jobId: 'other-job');
+    await open(tester);
+    await tap(tester, 'Lowongan');
+    expect(find.textContaining('Cocok dengan Ceritamu'), findsNothing);
+    expect(recommendation!.items.single.matchingScore, 0);
   });
 
   testWidgets('catalog still uses server filters and pagination', (
