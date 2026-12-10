@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router.dart';
 import '../../../../core/errors/error_mapper.dart';
@@ -547,6 +548,15 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                       data: (profile) => _ProfileDetails(profile: profile),
                     ),
                 const SizedBox(height: 16),
+                FilledButton.tonalIcon(
+                  onPressed: () => context.push(AppRoutePaths.story),
+                  icon: const Icon(Icons.auto_awesome_rounded),
+                  label: const Text('Submit Ulang Cerita ML'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 ListTile(
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -738,7 +748,237 @@ class _ProfileDetails extends StatelessWidget {
           ),
         ],
         const Divider(height: 1),
+        const SizedBox(height: 24),
+        _PrimaryCvCard(cvUrl: profile.cv),
       ],
+    );
+  }
+}
+
+class _PrimaryCvCard extends ConsumerWidget {
+  const _PrimaryCvCard({required this.cvUrl});
+
+  final String cvUrl;
+
+  Future<void> _openCv(BuildContext context, Uri uri) async {
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {
+      // No external handler available.
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tautan CV tidak dapat dibuka.')),
+      );
+    }
+  }
+
+  Future<void> _showUpdateSheet(BuildContext context) async {
+    final updated = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => _UpdateCvSheet(initialCv: cvUrl),
+    );
+    if (updated == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('CV utama berhasil diperbarui.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final trimmed = cvUrl.trim();
+    final validUri = studentHttpUrl(trimmed);
+
+    return Card.outlined(
+      margin: EdgeInsets.zero,
+      color: colors.surfaceContainerLowest,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.description_outlined,
+                  size: 20,
+                  color: colors.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Manajemen CV Utama',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              trimmed.isEmpty
+                  ? 'Belum ada file atau tautan CV utama yang tersimpan.'
+                  : trimmed,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: trimmed.isEmpty
+                    ? colors.onSurfaceVariant
+                    : colors.onSurface,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: () => _showUpdateSheet(context),
+                  icon: const Icon(Icons.upload_file_rounded),
+                  label: const Text('Update CV Utama'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                  ),
+                ),
+                if (validUri != null)
+                  OutlinedButton.icon(
+                    onPressed: () => _openCv(context, validUri),
+                    icon: const Icon(Icons.open_in_new_rounded),
+                    label: const Text('Lihat CV'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _UpdateCvSheet extends ConsumerStatefulWidget {
+  const _UpdateCvSheet({required this.initialCv});
+
+  final String initialCv;
+
+  @override
+  ConsumerState<_UpdateCvSheet> createState() => _UpdateCvSheetState();
+}
+
+class _UpdateCvSheetState extends ConsumerState<_UpdateCvSheet> {
+  final _form = GlobalKey<FormState>();
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialCv,
+  );
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving || !_form.currentState!.validate()) return;
+    final value = _controller.text.trim();
+    if (value == widget.initialCv.trim()) {
+      Navigator.of(context).pop(false);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    FocusScope.of(context).unfocus();
+    try {
+      await ref.read(studentRepositoryProvider).updateProfile({'cv': value});
+      if (!mounted) return;
+      ref.invalidate(studentProfileProvider);
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = ErrorMapper.fromObject(error).message);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 20, 16, 20 + bottomInset),
+      child: Form(
+        key: _form,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Update File CV Utama',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Masukkan tautan HTTP/HTTPS file CV utama (PDF/Drive) yang dapat diakses mitra.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _controller,
+              enabled: !_saving,
+              maxLength: 500,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'URL CV Utama',
+                hintText: 'https://drive.google.com/...',
+                border: OutlineInputBorder(),
+              ),
+              validator: (raw) {
+                final value = (raw ?? '').trim();
+                if (value.isEmpty) {
+                  return 'Masukkan URL HTTP atau HTTPS yang valid.';
+                }
+                if (studentHttpUrl(value) == null) {
+                  return 'Masukkan URL HTTP atau HTTPS yang valid.';
+                }
+                return null;
+              },
+            ),
+            if (_error case final error?) ...[
+              const SizedBox(height: 8),
+              Text(
+                error,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: _saving ? null : _submit,
+              style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+              child: Text(_saving ? 'Menyimpan…' : 'Simpan CV Utama'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

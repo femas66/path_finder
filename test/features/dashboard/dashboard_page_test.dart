@@ -233,6 +233,11 @@ void main() {
           builder: (_, _) => const StudentProfilePage(),
         ),
         GoRoute(
+          path: AppRoutePaths.story,
+          builder: (_, _) =>
+              Scaffold(appBar: AppBar(title: const Text('Cerita Diri'))),
+        ),
+        GoRoute(
           path: '${AppRoutePaths.jobDetail}/:id',
           builder: (_, state) =>
               JobDetailPage(jobId: state.pathParameters['id']!),
@@ -632,6 +637,40 @@ void main() {
       ]);
       await tap(tester, 'Cerita & Rekomendasi');
       expect(find.text('Hasil analisis'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'profile supports primary CV management and ML story resubmit',
+    (tester) async {
+      await open(tester, profileRoute);
+      expect(find.text('Manajemen CV Utama'), findsOneWidget);
+      expect(find.text('Lihat CV'), findsNothing);
+
+      await tap(tester, 'Update CV Utama');
+      expect(find.text('Update File CV Utama'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), 'invalid-url');
+      await tap(tester, 'Simpan CV Utama');
+      expect(
+        find.text('Masukkan URL HTTP atau HTTPS yang valid.'),
+        findsOneWidget,
+      );
+      expect(requests.where((r) => r.method == 'PATCH'), isEmpty);
+
+      await tester.enterText(
+        find.byType(TextFormField),
+        'https://example.test/cv-utama.pdf',
+      );
+      await tap(tester, 'Simpan CV Utama');
+      final patch = requests.singleWhere((r) => r.method == 'PATCH');
+      expect(patch.path, '/api/mahasiswa/profile');
+      expect(patch.data, {'cv': 'https://example.test/cv-utama.pdf'});
+      expect(find.text('https://example.test/cv-utama.pdf'), findsOneWidget);
+      expect(find.text('Lihat CV'), findsOneWidget);
+
+      await tap(tester, 'Submit Ulang Cerita ML');
+      expect(find.text('Cerita Diri'), findsOneWidget);
     },
   );
 
