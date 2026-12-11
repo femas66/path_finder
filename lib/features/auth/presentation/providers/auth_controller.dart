@@ -5,6 +5,8 @@ import 'package:path_finder/features/auth/domain/entities/auth_session.dart';
 import 'package:path_finder/features/auth/domain/entities/auth_user.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/notifications/fcm_lifecycle.dart';
+import '../../../../core/notifications/notification_providers.dart';
 import 'auth_providers.dart';
 
 part 'auth_controller.g.dart';
@@ -141,9 +143,24 @@ class AuthController extends _$AuthController {
       await future.then<void>((_) {}, onError: (Object _) {});
     }
     if (!ref.mounted) return;
+    final previousSession = state.asData?.value;
     state = const AsyncLoading();
     final repository = ref.read(authRepositoryProvider);
     final result = await AsyncValue.guard(() async {
+      if (previousSession != null && previousSession.user.isMahasiswa) {
+        try {
+          await ref
+              .read(fcmRemoteSourceProvider)
+              .deleteToken(accessToken: previousSession.token)
+              .timeout(const Duration(seconds: 3));
+        } catch (_) {}
+        try {
+          await ref
+              .read(fcmServiceProvider)
+              .deleteToken()
+              .timeout(const Duration(seconds: 2));
+        } catch (_) {}
+      }
       await repository.clearSession();
       return null;
     });
