@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/notifications/fcm_lifecycle.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -9,11 +10,11 @@ class App extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Go can store a device token but cannot detach it from an account.
-    // Keep push inactive until a shared device can safely switch accounts.
+    ref.watch(fcmLifecycleProvider);
     return MaterialApp.router(
       title: 'Path Finder',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
