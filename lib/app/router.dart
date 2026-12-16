@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/domain/entities/auth_user.dart';
 import '../features/auth/presentation/providers/auth_controller.dart';
-import '../features/auth/presentation/pages/forgot_password_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/mitra_invitation_page.dart';
 import '../features/auth/presentation/pages/register_page.dart';
@@ -25,7 +24,6 @@ abstract class AppRoutePaths {
   static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String register = '/register';
-  static const String forgotPassword = '/forgot-password';
   static const String dashboard = '/dashboard';
   static const String mitraInvitation = '/mitra-invitation';
   static const String mitraProfileOnboarding = '/mitra-profile-onboarding';
@@ -75,7 +73,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         case AppRoutePaths.onboarding:
         case AppRoutePaths.login:
         case AppRoutePaths.mitraInvitation:
-        case AppRoutePaths.forgotPassword:
           return home;
         case AppRoutePaths.register:
           return session?.user.isMahasiswa == true && home != null
@@ -129,10 +126,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutePaths.register,
         builder: (context, state) => const RegisterPage(),
-      ),
-      GoRoute(
-        path: AppRoutePaths.forgotPassword,
-        builder: (context, state) => const ForgotPasswordPage(),
       ),
       GoRoute(
         path: AppRoutePaths.dashboard,
