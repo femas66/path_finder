@@ -148,7 +148,7 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             },
           ),
           const SizedBox(height: 20),
-          // Row: Password Label & Forgot Password Link
+          // Label: Password
 
           Text(
             'Password',
@@ -196,65 +196,44 @@ class _LoginFormState extends ConsumerState<LoginForm> {
             },
           ),
           const SizedBox(height: 14),
-          // Row: Remember Me & Lupa Password
+          // Row: Remember Me
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Remember Me
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: Checkbox(
-                      value: _rememberMe,
-                      onChanged: (value) {
-                        setState(() {
-                          _rememberMe = value ?? false;
-                        });
-                      },
-                      activeColor: AppTheme.brandBlue,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      side: const BorderSide(
-                        color: Color(0xFF64748B),
-                        width: 1.5,
-                      ),
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                    ),
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: Checkbox(
+                  value: _rememberMe,
+                  onChanged: (value) {
+                    setState(() {
+                      _rememberMe = value ?? false;
+                    });
+                  },
+                  activeColor: AppTheme.brandBlue,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(4),
                   ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _rememberMe = !_rememberMe;
-                      });
-                    },
-                    child: Text(
-                      'Remember Me',
-                      style: GoogleFonts.sen(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w400,
-                        color: const Color(0xFF475569),
-                      ),
-                    ),
+                  side: const BorderSide(
+                    color: Color(0xFF64748B),
+                    width: 1.5,
                   ),
-                ],
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                ),
               ),
-              // Lupa Password
+              const SizedBox(width: 8),
               GestureDetector(
                 onTap: () {
-                  context.push(AppRoutePaths.forgotPassword);
+                  setState(() {
+                    _rememberMe = !_rememberMe;
+                  });
                 },
                 child: Text(
-                  'Lupa password?',
+                  'Remember Me',
                   style: GoogleFonts.sen(
                     fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.brandBlue,
+                    fontWeight: FontWeight.w400,
+                    color: const Color(0xFF475569),
                   ),
                 ),
               ),

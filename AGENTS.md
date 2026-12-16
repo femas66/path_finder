@@ -116,7 +116,7 @@ lib/
 |   |-- notifications/    # Integrasi Firebase Cloud Messaging (FCM)
 |   +-- widgets/          # Shared reusable widgets (loading, error, button, dialog)
 +-- features/             # Modul fungsional berbasis fitur
-    |-- auth/             # Login, register, forgot password, token session
+    |-- auth/             # Login, register, undangan mitra, token session
     |-- splash/           # Layar pembuka aplikasi dan inisialisasi sesi
     |-- onboarding/       # Pengenalan fitur aplikasi awal
     |-- story/            # Form pengisian narasi cerita diri mahasiswa
